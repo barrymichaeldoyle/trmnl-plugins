@@ -97,3 +97,40 @@ test('settings and state survive a reload', async () => {
   await again.instance.pushScreen(again.daily);
   assert.equal(obsidian.requests.length, 1);
 });
+
+test('preview and push hide only the configured Tasks filter on checkboxes', async t => {
+  const { instance, daily } = await plugin();
+  const path = 'Daily/' + instance.context(daily).today + '.md';
+  const file = Object.assign(new obsidian.TFile(), { path, extension: 'md', stat: { mtime: 1 } });
+  instance.app.vault.getFileByPath = name => name === path ? file : null;
+  instance.app.vault.getMarkdownFiles = () => [file];
+  instance.app.vault.cachedRead = async () => '## Plan #task\n- [ ] #task Read #task #books #tasking #task/foo 📅 2025-01-01\n- Keep #task';
+  const screen = type => instance.settings.screens.find(entry => entry.type === type);
+  const original = '#task Read #task #books #tasking #task/foo';
+  const clean = 'Read #books #tasking #task/foo';
+  const dueText = async () => (await instance.collect(screen('due_tasks'))).data.tasks[0].text;
+  assert.equal(await dueText(), original);
+  let globalFilter = '#task';
+  const tasks = { loadData: async () => ({ globalFilter }) };
+  instance.app.plugins.getPlugin = id => id === 'obsidian-tasks-plugin' ? tasks : null;
+  const open = t.mock.method(obsidian.Modal.prototype, 'open', function () { return this.result.data; });
+  await instance.previewScreen(daily);
+  const group = open.mock.calls[0].result.groups[0];
+  assert.equal(group.tasks[0].text, clean);
+  assert.equal(group.heading, 'Plan #task');
+  assert.equal(obsidian.requests.length, 0);
+
+  await instance.pushScreen(daily, { manual: true });
+  assert.equal(JSON.parse(obsidian.requests[0].body).merge_variables.groups[0].tasks[0].text, clean);
+  assert.equal(await dueText(), clean);
+  const pinned = screen('pinned_note');
+  pinned.options.path = path;
+  assert.deepEqual((await instance.collect(pinned)).data.lines.map(line => line.text), ['Plan #task', clean, 'Keep #task']);
+
+  globalFilter = '#books';
+  assert.equal(await dueText(), '#task Read #task #tasking #task/foo');
+  globalFilter = '';
+  assert.equal(await dueText(), original);
+  tasks.loadData = async () => { throw new Error('unavailable'); };
+  assert.equal(await dueText(), original);
+});

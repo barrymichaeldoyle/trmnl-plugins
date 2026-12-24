@@ -124,7 +124,16 @@ export default class TrmnlScreensPlugin extends Plugin {
   }
 
   async collect(entry) {
-    const result = await prepare(screenTypes[entry.type], this.context(entry), { vault: this.app.vault.getName(), maxBytes: this.limits.bytes });
+    const ctx = this.context(entry);
+    if (['daily_tasks', 'due_tasks', 'pinned_note'].includes(entry.type)) {
+      // Tasks stores globalFilter in its saved settings, outside apiV1.
+      try {
+        const tasks = this.app.plugins?.getPlugin?.('obsidian-tasks-plugin');
+        const filter = (await tasks?.loadData?.())?.globalFilter;
+        if (typeof filter === 'string') ctx.taskFilter = filter.trim();
+      } catch { /* Keep the original text if Tasks settings are unavailable. */ }
+    }
+    const result = await prepare(screenTypes[entry.type], ctx, { vault: this.app.vault.getName(), maxBytes: this.limits.bytes });
     if (result.error) console.error('TRMNL Screens:', entry.name, result.error);
     if (this.settings.debug) console.debug('TRMNL Screens:', entry.name, `${result.bytes} bytes`, result.data);
     return result;

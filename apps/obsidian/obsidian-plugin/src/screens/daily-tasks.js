@@ -1,3 +1,4 @@
+import { taskText } from '../lib/tasks.js';
 import { clip } from '../lib/markdown.js';
 import { dailyNotePath } from '../lib/dates.js';
 
@@ -29,7 +30,7 @@ export default {
       const heading = groupByHeading && task.heading && task.heading.level > 1 ? task.heading.text : '';
       let group = groups.at(-1);
       if (!group || group.heading !== heading) groups.push(group = { heading, tasks: [] });
-      group.tasks.push({ text: clip(task.text, 120), done: task.done, ...(task.depth ? { sub: true } : {}) });
+      group.tasks.push({ text: clip(taskText(task.text, ctx.taskFilter), 120), done: task.done, ...(task.depth ? { sub: true } : {}) });
     }
     return { status: 'ok', date_label, total: tasks.length, done, open: tasks.length - done, groups, hidden: tasks.filter(task => includeCompleted || !task.done).length - shown.length };
   },
