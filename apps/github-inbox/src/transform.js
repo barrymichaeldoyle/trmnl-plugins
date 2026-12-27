@@ -57,14 +57,10 @@ const LEAD_TITLE = 78;
 const LEAD_MIDDLE = 56;
 const LEAD_BRIEF = 44;
 const LEAD_DETAIL = 120;
+// What a lead says when something is broken; a colour screen prints it in red.
+const BROKEN = ['Make changes', 'Fix checks', 'Fix conflicts'];
 // Every row has one state. The order is the order of the glyphs that
 // shared.liquid draws.
-// Colour, for screens that print it (shared.liquid paints; every other screen
-// keeps the black and white design). Each hue has one meaning: blue for issues
-// and assigned work, green for pull requests, yellow for somebody asking you
-// for something, and red only for what is broken.
-const TONES = { assigned: 'blue', issues: 'blue', mine: 'green', incoming: 'green', reviews: 'yellow', mentions: 'yellow' };
-const LEAD_TONES = { 'Make changes': 'red', 'Fix checks': 'red', 'Fix conflicts': 'red', Merge: 'green', 'New PR': 'green', Review: 'yellow', Reply: 'yellow' };
 const STATES = [
   { key: 'changes', word: 'CHANGES', level: 2 },
   { key: 'failing', word: 'FAILING', level: 2 },
@@ -226,7 +222,7 @@ function transform(input) {
 
   let groups;
   if (grouping === 'section') {
-    groups = sections.map(section => ({ tone: toneOf(section), heading: section.title, count_label: section.count_label, items: section.items.filter(listed).map(item => ({ ...item, tag: section.tag })) }));
+    groups = sections.map(section => ({ heading: section.title, count_label: section.count_label, items: section.items.filter(listed).map(item => ({ ...item, tag: section.tag })) }));
   } else {
     const ordered = all.filter(listed).sort(comparator(sort));
     if (grouping === 'none') groups = [{ heading: '', count_label: '', items: ordered }];
@@ -239,7 +235,7 @@ function transform(input) {
     }
   }
   groups = groups.filter(group => group.items.length).map(group => ({
-    tone: group.tone || '', heading: group.heading, count_label: group.count_label,
+    heading: group.heading, count_label: group.count_label,
     items: group.items.slice(0, limit).map(item => boardRow(item, details, grouping)),
   }));
   const queue = rest.slice(0, QUEUE_LIMIT).map(item => { const row = boardRow(item, details, 'none'); return { g: row.g, level: row.level, word: row.word, title: row.title, age: row.age, fresh: row.fresh, v: [] }; });
@@ -356,7 +352,7 @@ function transform(input) {
     });
   }
 
-  const counts = sections.map(section => ({ key: section.key, tone: toneOf(section), label: section.short, title: section.title, count: section.count, count_label: section.count_label }));
+  const counts = sections.map(section => ({ key: section.key, label: section.short, title: section.title, count: section.count, count_label: section.count_label }));
   const ems = Math.max(...counts.map(entry => textEms(entry.count_label)));
   const n = counts.length;
   const half = Math.ceil(n / 2);
@@ -386,7 +382,7 @@ function transform(input) {
     listed: groups.reduce((sum, group) => sum + group.items.length, 0),
     // The lead: the single most pressing item, with what to do about it.
     next: lead ? {
-      kind: lead.kind, tone: LEAD_TONES[lead.action] || 'blue', action: lead.action, needs_you: lead.tier < 6, reason: lead.reason,
+      kind: lead.kind, action: lead.action, broken: BROKEN.includes(lead.action), needs_you: lead.tier < 6, reason: lead.reason,
       // The framework's multi-line clamp lets too much through on TRMNL X, so
       // the headline and the line under it are also cut to what their lines hold.
       title: shorten(lead.title, LEAD_TITLE), middle: shorten(lead.title, LEAD_MIDDLE), brief: shorten(lead.title, LEAD_BRIEF),
@@ -478,13 +474,6 @@ function ownSort(query) {
 // A row as the board draws it. g is the state's glyph (an index into STATES)
 // and level its weight: 2 broken, 1 the reader's move, 0 waiting on others.
 // where sits in its own column in the full view; meta is a second line.
-// A custom section takes the hue of what it holds; a mixed one stays black.
-function toneOf(section) {
-  if (TONES[section.key]) return TONES[section.key];
-  const kinds = new Set(section.items.map(item => item.kind));
-  return kinds.size === 1 ? (kinds.has('pr') ? 'green' : 'blue') : '';
-}
-
 function boardRow(item, details, grouping) {
   let key = item.kind === 'pr' ? 'open' : 'issue';
   const asked = (item.found || [item.section]).includes('reviews');

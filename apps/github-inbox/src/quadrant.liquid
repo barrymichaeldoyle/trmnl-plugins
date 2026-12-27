@@ -23,14 +23,14 @@
     <div class="grid {{ tiles.quadrant.grid }} gap w--full" data-figures="true">
       {% for entry in counts %}
         <div class="flex flex--col flex--left" data-count="{{ entry.key }}">
-          <span class="value {{ tiles.quadrant.value }} value--tnums" data-figure="true" data-tone="{{ entry.tone }}">{{ entry.count_label }}</span>
+          <span class="value {{ tiles.quadrant.value }} value--tnums" data-figure="true">{{ entry.count_label }}</span>
           <span class="label label--small lg:label--base w--full" data-clamp="1">{{ entry.label | escape }}</span>
         </div>
       {% endfor %}
     </div>
   {% else %}
     {% if next %}
-      <div class="flex flex--col flex--left gap--xsmall p--3 lg:p--4 rounded {{ lead_box }} w--full no-shrink{% if solo %} grow flex--center-y{% endif %}" data-lead="true" data-tone="{{ next.tone }}"{% unless next.needs_you %} data-quiet="true"{% endunless %}>
+      <div class="flex flex--col flex--left gap--xsmall p--3 lg:p--4 rounded {{ lead_box }} w--full no-shrink{% if solo %} grow flex--center-y{% endif %}" data-lead="true"{% if next.broken %} data-broken="true"{% endif %}{% unless next.needs_you %} data-quiet="true"{% endunless %}>
         <div class="flex flex--row flex--center-y gap--small w--full">
           <span class="label lg:label--large {{ lead_kicker }} no-shrink" data-kicker="true">{{ next.action | upcase | escape }}</span>
           <img class="image no-shrink w--4 h--4 lg:w--6 lg:h--6 portrait:hidden lg:portrait:flex" src="{{ lead_mark }}" data-mark="true" alt="">

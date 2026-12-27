@@ -61,7 +61,9 @@ const inspect = () => {
     shown: rows.filter(drawn).length,
     cut: leaves.filter(outside).map(element => element.textContent.trim().slice(0, 30) || element.tagName).slice(0, 4),
     lead_cut: Boolean(lead && drawn(lead) && lead.getBoundingClientRect().bottom > bottom + 1),
-    bare_headings: headings.filter(heading => ![...heading.parentElement.querySelectorAll('[data-row]')].some(drawn)).length,
+    bare_headings: headings.filter(heading => ![...heading.closest('[data-group]').querySelectorAll('[data-row]')].some(drawn)).length,
+    // A heading drawn as a tab beside its line had room for all its words.
+    short_tabs: headings.filter(heading => heading.closest('[data-tab]') && !heading.classList.contains('w--full') && /(\.\.\.|…)$/.test(heading.textContent)).length,
     bar_cut: bar ? [...bar.querySelectorAll('span,img')].filter(drawn).filter(element => element.getBoundingClientRect().right > edge.right + 1).length : 0,
     spare: Math.round((bottom - Math.max(top, ...leaves.map(element => element.getBoundingClientRect().bottom))) / scale),
     error: layout.getAttribute('data-fit-error'),
@@ -91,7 +93,7 @@ async function worker() {
       await page.waitForTimeout(250);
       const found = await page.evaluate(inspect);
       if (!found.error) found.error = await page.evaluate(() => document.querySelector('[data-paint-error]')?.getAttribute('data-paint-error') ?? null);
-      const failed = Boolean(found.cut.length || found.lead_cut || found.bare_headings || found.bar_cut || found.error);
+      const failed = Boolean(found.cut.length || found.lead_cut || found.bare_headings || found.short_tabs || found.bar_cut || found.error);
       results.push({ id, device: device.id, width, height, portrait, view, case: entry.id, tiny: Math.max(width, height) < 600, failed, ...found });
       if (args.shots === 'yes') await page.screenshot({ path: `${out}/${id}.png` });
     } catch (error) {
@@ -111,6 +113,6 @@ const tiny = results.filter(result => result.failed && result.tiny);
 // Rows left out while a whole row's height stays empty would mean the fit is too cautious.
 const wasted = results.filter(result => !result.failed && result.rows > result.shown && result.spare > 70);
 console.log(`${results.length} screens drawn: ${failures.length} with something cut off, ${tiny.length} more on screens under 600 px, ${wasted.length} leaving room unused.`);
-for (const result of failures.slice(0, 40)) console.log(`  ${result.id} ${result.width}x${result.height}: ${result.error ?? (result.cut.join(' | ') || (result.lead_cut ? 'lead' : result.bar_cut ? 'title bar' : 'heading without rows'))}`);
+for (const result of failures.slice(0, 40)) console.log(`  ${result.id} ${result.width}x${result.height}: ${result.error ?? (result.cut.join(' | ') || (result.lead_cut ? 'lead' : result.bar_cut ? 'title bar' : result.short_tabs ? 'heading tab cut short' : 'heading without rows'))}`);
 for (const result of wasted.slice(0, 10)) console.log(`  unused: ${result.id} shows ${result.shown} of ${result.rows} rows with ${result.spare} px spare`);
 if (failures.length) process.exitCode = 1;

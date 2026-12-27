@@ -21,14 +21,14 @@
     <div class="grid {{ tiles.half_vertical.grid }} gap w--full" data-figures="true">
       {% for entry in counts %}
         <div class="flex flex--col flex--left" data-count="{{ entry.key }}">
-          <span class="value {{ tiles.half_vertical.value }} value--tnums" data-figure="true" data-tone="{{ entry.tone }}">{{ entry.count_label }}</span>
+          <span class="value {{ tiles.half_vertical.value }} value--tnums" data-figure="true">{{ entry.count_label }}</span>
           <span class="title title--small lg:title--large w--full" data-clamp="1">{{ entry.title | escape }}</span>
         </div>
       {% endfor %}
     </div>
   {% else %}
     {% if next %}
-      <div class="flex flex--col flex--left gap--small p--3 lg:p--4 rounded {{ lead_box }} w--full no-shrink{% if solo %} grow flex--center-y{% endif %}" data-lead="true" data-tone="{{ next.tone }}"{% unless next.needs_you %} data-quiet="true"{% endunless %}>
+      <div class="flex flex--col flex--left gap--small p--3 lg:p--4 rounded {{ lead_box }} w--full no-shrink{% if solo %} grow flex--center-y{% endif %}" data-lead="true"{% if next.broken %} data-broken="true"{% endif %}{% unless next.needs_you %} data-quiet="true"{% endunless %}>
         <div class="flex flex--row flex--center-y gap--small w--full">
           <span class="label lg:label--large {{ lead_kicker }} no-shrink" data-kicker="true">{{ next.action | upcase | escape }}</span>
           <span class="label label--small lg:label--base w--full" data-clamp="1">{{ next.where_short | escape }}</span>
@@ -42,7 +42,7 @@
     <div class="flex flex--col flex--stretch-x gap--small w--full" data-board="true" data-fit="{{ fit.half_vertical | json | escape }}">
       {% for group in groups %}{% if group.emit > 0 %}
         <div class="{{ visibility[group.head_half_vertical] }}" data-group="true"><div class="flex flex--col flex--stretch-x gap--xsmall w--full">
-          {% if group.heading != blank %}<span class="label bg--black text--white rounded--xsmall px--2 py--0.5 w--full {{ c.side }}" data-k="side" data-group-header="true" data-tone="{{ group.tone }}" data-clamp="1">{{ group.heading | upcase | escape }}{% if group.count_label != blank %} · {{ group.count_label }}{% endif %}</span>{% endif %}
+          {% if group.heading != blank %}<span class="label bg--black text--white rounded--xsmall px--2 py--0.5 w--full {{ c.side }}" data-k="side" data-group-header="true" data-clamp="1">{{ group.heading | upcase | escape }}{% if group.count_label != blank %} · {{ group.count_label }}{% endif %}</span>{% endif %}
           <div class="grid gap--small w--full {{ c.grid }}" data-k="grid">
             {% for item in group.items limit: group.emit %}
               <div class="{{ visibility[item.v[1]] }}" data-row="true"><div class="flex flex--row flex--center-y gap--small w--full">
