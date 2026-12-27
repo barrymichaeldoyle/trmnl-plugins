@@ -17,13 +17,16 @@ Installers sign in with GitHub through a read-only GitHub App; a personal access
 | Repositories | `owner/repo`, an owner or organisation, `-owner/repo` to leave one out; comma separated | Everything you can see |
 | Projects to watch | Repositories or owners whose open issues and incoming pull requests you follow; does not narrow the other sections | The repositories above, or your own |
 | What matters most | Assigned to you first, review requests first, or your pull requests first: the order of those three sections and of the lead | Assigned to you first |
+| Section order | The order sections are drawn in: `reviews`, `mine`, `assigned`, `mentions`, `issues`, `incoming`, `custom 1` to `custom 4`, or your own titles, comma separated. The rest follow as usual; the lead is not affected | Follows "What matters most" |
+| Each built-in section: title | Your own name for the section | Its usual name |
+| Each built-in section: where | A repository list for that section alone, in place of Repositories (or of Projects to watch, for open issues and incoming pull requests); `*` means everywhere for the four personal sections | The shared list |
 | Review requests | You and your teams, only you directly, off | You and your teams |
 | Your pull requests | All, only those needing action, off | All |
 | Assigned to you | Issues and pull requests, issues only, pull requests only, off | Both |
 | Mentions | Off, on | Off |
 | Open issues | On, off: every open issue in the projects you watch; one somebody else opened counts as news | On |
 | Incoming pull requests | On, off: other people's open pull requests in the projects you watch | On |
-| Custom section (two of them) | A title and any GitHub issue and pull request search | None |
+| Custom section (four of them) | A title and any GitHub issue and pull request search | None |
 | Extra filters | Search qualifiers added to every built-in section, such as `-author:app/dependabot` | None |
 | Draft pull requests | Show, hide | Show |
 | Order | Recently updated, newest, oldest, most discussed | Recently updated |

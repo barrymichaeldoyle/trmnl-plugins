@@ -567,3 +567,41 @@ test('a repository list that only leaves things out still searches your own repo
   assert.equal(named.incoming, 'is:pr is:open -author:@me user:my-org -repo:my-org/archive archived:false sort:updated-desc');
   assert.equal(named.issues, 'is:issue is:open user:my-org -repo:my-org/archive archived:false sort:updated-desc');
 });
+
+test('a section with a list of its own looks there instead of in Repositories', async () => {
+  const fields = { repositories: 'my-org', mentions: 'on', reviews_repositories: 'flint-fyi/flint, -flint-fyi/old', assigned_repositories: '*', mentions_repositories: '-my-org/noise', filters: 'label:bug' };
+  const sent = await queries(fields);
+  assert.equal(sent.reviews, 'is:pr is:open review-requested:@me repo:flint-fyi/flint -repo:flint-fyi/old archived:false label:bug sort:updated-desc');
+  // A section without one keeps the general list.
+  assert.equal(sent.mine, 'is:pr is:open author:@me user:my-org archived:false label:bug sort:updated-desc');
+  // A star alone means everywhere.
+  assert.equal(sent.assigned, 'is:open assignee:@me archived:false label:bug sort:updated-desc is:issue');
+  // A list that only leaves things out replaces the general one too.
+  assert.equal(sent.mentions, 'is:open mentions:@me -repo:my-org/noise archived:false label:bug sort:updated-desc is:issue');
+  // A star with exclusions is everywhere but those.
+  assert.equal((await queries({ repositories: 'my-org', mine_repositories: '*, -my-org/fork' })).mine, 'is:pr is:open author:@me -repo:my-org/fork archived:false sort:updated-desc');
+});
+
+test('open issues and incoming pull requests each take their own list, then Projects to watch, then Repositories', async () => {
+  const sent = await queries({ repositories: 'my-org', projects: 'my-org/site', issues_repositories: 'octocat/hello-world', incoming_repositories: '-my-org/site' });
+  assert.equal(sent.issues, 'is:issue is:open repo:octocat/hello-world archived:false sort:updated-desc');
+  // Only exclusions: your own repositories, except those.
+  assert.equal(sent.incoming, 'is:pr is:open -author:@me user:@me -repo:my-org/site archived:false sort:updated-desc');
+  const fallen = await queries({ repositories: 'my-org', projects: 'my-org/site', issues_repositories: '*' });
+  // A star never opens these two to all of GitHub.
+  assert.equal(fallen.issues, 'is:issue is:open repo:my-org/site archived:false sort:updated-desc');
+  assert.equal(fallen.incoming, 'is:pr is:open -author:@me repo:my-org/site archived:false sort:updated-desc');
+  assert.equal((await queries({ repositories: 'my-org' })).issues, 'is:issue is:open user:my-org archived:false sort:updated-desc');
+});
+
+test('four custom searches are sent, each as written', async () => {
+  const off = { reviews: 'off', mine: 'off', assigned: 'off', issues: 'off', incoming: 'off' };
+  const sent = await queries({ ...off, custom_1_query: 'is:issue a', custom_2_query: 'is:pr b', custom_3_query: 'is:issue label:"c d" sort:created-asc', custom_4_query: 'label:e' });
+  assert.deepEqual(sent, { custom_1: 'is:issue a sort:updated-desc', custom_2: 'is:pr b sort:updated-desc', custom_3: 'is:issue label:"c d" sort:created-asc', custom_4: 'label:e sort:updated-desc is:issue', custom_4_prs: 'label:e sort:updated-desc is:pr' });
+});
+
+test('every setting added for sections is optional', () => {
+  const fields = Object.fromEntries(plugin.settings.custom_fields.map(field => [field.keyname, field]));
+  for (const key of ['reviews', 'mine', 'assigned', 'mentions', 'issues', 'incoming']) for (const kind of ['title', 'repositories']) assert.equal(fields[`${key}_${kind}`].optional, true, `${key}_${kind}`);
+  for (const key of ['section_order', 'custom_3_title', 'custom_3_query', 'custom_4_title', 'custom_4_query']) assert.equal(fields[key].optional, true, key);
+});

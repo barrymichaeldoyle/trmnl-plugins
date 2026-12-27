@@ -23,22 +23,30 @@ polling_body: |-
   {%- assign esc_dq = bs | append: dq -%}
   {%- assign tab = '%09' | url_decode -%}
   {%- comment -%}
-    Two lists in the same form: Repositories narrows every built-in section,
+    Eight lists in the same form: Repositories narrows every built-in section,
     Projects to watch only the two that follow a project (open issues and
-    incoming pull requests). A list that only leaves things out still means
-    "mine, except these", so each remembers whether it named anything.
+    incoming pull requests), and each built-in section may have a list of its
+    own that takes their place. Every list becomes one line: whether it named
+    anything (a list that only leaves things out still means "mine, except
+    these"), whether it held a star for "everywhere", then its qualifiers.
   {%- endcomment -%}
-  {%- assign scope = '' -%}
-  {%- assign named = false -%}
-  {%- assign watch = '' -%}
-  {%- assign watched = false -%}
-  {%- assign listings = repositories | default: '' | append: nl | append: projects | append: nl | append: 'end' | split: nl -%}
-  {%- for listing in listings limit: 2 -%}
+  {%- assign listings = repositories | default: '' | replace: nl, ' ' | append: nl -%}
+  {%- assign one = projects | default: '' | replace: nl, ' ' -%}{%- assign listings = listings | append: one | append: nl -%}
+  {%- assign one = reviews_repositories | default: '' | replace: nl, ' ' -%}{%- assign listings = listings | append: one | append: nl -%}
+  {%- assign one = mine_repositories | default: '' | replace: nl, ' ' -%}{%- assign listings = listings | append: one | append: nl -%}
+  {%- assign one = assigned_repositories | default: '' | replace: nl, ' ' -%}{%- assign listings = listings | append: one | append: nl -%}
+  {%- assign one = mentions_repositories | default: '' | replace: nl, ' ' -%}{%- assign listings = listings | append: one | append: nl -%}
+  {%- assign one = issues_repositories | default: '' | replace: nl, ' ' -%}{%- assign listings = listings | append: one | append: nl -%}
+  {%- assign one = incoming_repositories | default: '' | replace: nl, ' ' -%}{%- assign listings = listings | append: one | append: nl | append: 'end' | split: nl -%}
+  {%- assign lines = '' -%}
+  {%- for listing in listings limit: 8 -%}
     {%- assign built = '' -%}
     {%- assign any = false -%}
+    {%- assign star = false -%}
     {%- assign entries = listing | remove: 'https://github.com/' | remove: 'http://github.com/' | remove: dq | remove: bs | replace: ',', ' ' | replace: tab, ' ' | split: ' ' -%}
     {%- for entry in entries -%}
       {%- assign name = entry | strip -%}
+      {%- if name == '*' -%}{%- assign star = true -%}{%- continue -%}{%- endif -%}
       {%- assign sign = '' -%}
       {%- assign lead = name | slice: 0 -%}
       {%- if lead == '-' or lead == '!' -%}{%- assign sign = '-' -%}{%- assign name = name | slice: 1, 200 -%}{%- endif -%}
@@ -57,15 +65,39 @@ polling_body: |-
         {%- assign built = built | append: ' ' | append: sign | append: 'user:' | append: parts[0] -%}
       {%- endif -%}
     {%- endfor -%}
-    {%- if forloop.first -%}{%- assign scope = built -%}{%- assign named = any -%}{%- else -%}{%- assign watch = built -%}{%- assign watched = any -%}{%- endif -%}
+    {%- assign flag = 'n' -%}{%- if any -%}{%- assign flag = 'y' -%}{%- endif -%}
+    {%- assign mark = '-' -%}{%- if star -%}{%- assign mark = 's' -%}{%- endif -%}
+    {%- assign lines = lines | append: flag | append: mark | append: built | append: nl -%}
   {%- endfor -%}
-  {%- if watch == '' -%}{%- assign watch = scope -%}{%- assign watched = named -%}{%- endif -%}
+  {%- assign lines = lines | append: 'end' | split: nl -%}
+  {%- assign general = lines[0] | slice: 2, 5000 -%}
+  {%- assign extra = filters | default: '' | replace: nl, ' ' | strip -%}
+  {%- comment -%}Review requests, your pull requests, assigned and mentions: the section's own list, or the general one. A star alone means everywhere.{%- endcomment -%}
+  {%- assign personal = '' -%}
+  {%- for line in lines offset: 2 limit: 4 -%}
+    {%- assign own = line | slice: 2, 5000 -%}
+    {%- assign mark = line | slice: 1 -%}
+    {%- if own == '' and mark != 's' -%}{%- assign own = general -%}{%- endif -%}
+    {%- assign own = own | append: ' archived:false' -%}
+    {%- if extra != '' -%}{%- assign own = own | append: ' ' | append: extra -%}{%- endif -%}
+    {%- assign personal = personal | append: own | append: nl -%}
+  {%- endfor -%}
+  {%- assign personal = personal | append: 'end' | split: nl -%}
+  {%- comment -%}Open issues and incoming pull requests: the section's own list, or Projects to watch, or the general one, and your own repositories when the list names none.{%- endcomment -%}
+  {%- assign follows = '' -%}
+  {%- for line in lines offset: 6 limit: 2 -%}
+    {%- assign chosen = line -%}
+    {%- assign own = chosen | slice: 2, 5000 -%}
+    {%- if own == '' -%}{%- assign chosen = lines[1] -%}{%- assign own = chosen | slice: 2, 5000 -%}{%- endif -%}
+    {%- if own == '' -%}{%- assign chosen = lines[0] -%}{%- assign own = chosen | slice: 2, 5000 -%}{%- endif -%}
+    {%- assign flag = chosen | slice: 0 -%}
+    {%- assign own = own | append: ' archived:false' -%}
+    {%- if flag != 'y' -%}{%- assign own = own | prepend: ' user:@me' -%}{%- endif -%}
+    {%- if extra != '' -%}{%- assign own = own | append: ' ' | append: extra -%}{%- endif -%}
+    {%- assign follows = follows | append: own | append: nl -%}
+  {%- endfor -%}
+  {%- assign follows = follows | append: 'end' | split: nl -%}
   {%- assign order = sort | default: 'updated-desc' | prepend: ' sort:' -%}
-  {%- assign common = scope | append: ' archived:false' -%}
-  {%- assign extra = filters | default: '' | strip -%}
-  {%- assign followed = watch | append: ' archived:false' -%}
-  {%- if watched == false -%}{%- assign followed = followed | prepend: ' user:@me' -%}{%- endif -%}
-  {%- if extra != '' -%}{%- assign common = common | append: ' ' | append: extra -%}{%- assign followed = followed | append: ' ' | append: extra -%}{%- endif -%}
   {%- assign draft = '' -%}
   {%- if drafts == 'hide' -%}{%- assign draft = ' draft:false' -%}{%- endif -%}
   {%- assign q_reviews = '' -%}
@@ -76,27 +108,31 @@ polling_body: |-
   {%- assign q_incoming = '' -%}
   {%- assign q_custom_1 = custom_1_query | default: '' | strip -%}
   {%- assign q_custom_2 = custom_2_query | default: '' | strip -%}
+  {%- assign q_custom_3 = custom_3_query | default: '' | strip -%}
+  {%- assign q_custom_4 = custom_4_query | default: '' | strip -%}
   {%- assign choice = reviews | default: 'all' -%}
-  {%- if choice == 'direct' -%}{%- assign q_reviews = 'is:pr is:open user-review-requested:@me' | append: draft | append: common | append: order -%}
-  {%- elsif choice != 'off' -%}{%- assign q_reviews = 'is:pr is:open review-requested:@me' | append: draft | append: common | append: order -%}{%- endif -%}
+  {%- if choice == 'direct' -%}{%- assign q_reviews = 'is:pr is:open user-review-requested:@me' | append: draft | append: personal[0] | append: order -%}
+  {%- elsif choice != 'off' -%}{%- assign q_reviews = 'is:pr is:open review-requested:@me' | append: draft | append: personal[0] | append: order -%}{%- endif -%}
   {%- assign choice = mine | default: 'all' -%}
-  {%- if choice != 'off' -%}{%- assign q_mine = 'is:pr is:open author:@me' | append: draft | append: common | append: order -%}{%- endif -%}
+  {%- if choice != 'off' -%}{%- assign q_mine = 'is:pr is:open author:@me' | append: draft | append: personal[1] | append: order -%}{%- endif -%}
   {%- assign choice = assigned | default: 'all' -%}
-  {%- if choice == 'issues' -%}{%- assign q_assigned = 'is:issue is:open assignee:@me' | append: common | append: order -%}
-  {%- elsif choice == 'prs' -%}{%- assign q_assigned = 'is:pr is:open assignee:@me' | append: draft | append: common | append: order -%}
-  {%- elsif choice != 'off' -%}{%- assign q_assigned = 'is:open assignee:@me' | append: common | append: order -%}{%- endif -%}
+  {%- if choice == 'issues' -%}{%- assign q_assigned = 'is:issue is:open assignee:@me' | append: personal[2] | append: order -%}
+  {%- elsif choice == 'prs' -%}{%- assign q_assigned = 'is:pr is:open assignee:@me' | append: draft | append: personal[2] | append: order -%}
+  {%- elsif choice != 'off' -%}{%- assign q_assigned = 'is:open assignee:@me' | append: personal[2] | append: order -%}{%- endif -%}
   {%- assign choice = mentions | default: 'off' -%}
-  {%- if choice == 'on' -%}{%- assign q_mentions = 'is:open mentions:@me' | append: common | append: order -%}{%- endif -%}
+  {%- if choice == 'on' -%}{%- assign q_mentions = 'is:open mentions:@me' | append: personal[3] | append: order -%}{%- endif -%}
   {%- comment -%}The two sections that follow a project: its open issues, and other people's pull requests (your own have their section).{%- endcomment -%}
   {%- assign choice = issues | default: 'on' -%}
-  {%- if choice == 'on' -%}{%- assign q_issues = 'is:issue is:open' | append: followed | append: order -%}{%- endif -%}
+  {%- if choice == 'on' -%}{%- assign q_issues = 'is:issue is:open' | append: follows[0] | append: order -%}{%- endif -%}
   {%- assign choice = incoming | default: 'on' -%}
-  {%- if choice == 'on' -%}{%- assign q_incoming = 'is:pr is:open -author:@me' | append: draft | append: followed | append: order -%}{%- endif -%}
+  {%- if choice == 'on' -%}{%- assign q_incoming = 'is:pr is:open -author:@me' | append: draft | append: follows[1] | append: order -%}{%- endif -%}
   {%- comment -%}Custom searches run as written; only a missing sort order is added.{%- endcomment -%}
   {%- if q_custom_1 != '' -%}{%- unless q_custom_1 contains 'sort:' -%}{%- assign q_custom_1 = q_custom_1 | append: order -%}{%- endunless -%}{%- endif -%}
   {%- if q_custom_2 != '' -%}{%- unless q_custom_2 contains 'sort:' -%}{%- assign q_custom_2 = q_custom_2 | append: order -%}{%- endunless -%}{%- endif -%}
-  {%- assign names = 'reviews,mine,assigned,mentions,issues,incoming,custom_1,custom_2' | split: ',' -%}
-  {%- assign queries = q_reviews | append: nl | append: q_mine | append: nl | append: q_assigned | append: nl | append: q_mentions | append: nl | append: q_issues | append: nl | append: q_incoming | append: nl | append: q_custom_1 | append: nl | append: q_custom_2 | append: nl | append: 'end' | split: nl -%}
+  {%- if q_custom_3 != '' -%}{%- unless q_custom_3 contains 'sort:' -%}{%- assign q_custom_3 = q_custom_3 | append: order -%}{%- endunless -%}{%- endif -%}
+  {%- if q_custom_4 != '' -%}{%- unless q_custom_4 contains 'sort:' -%}{%- assign q_custom_4 = q_custom_4 | append: order -%}{%- endunless -%}{%- endif -%}
+  {%- assign names = 'reviews,mine,assigned,mentions,issues,incoming,custom_1,custom_2,custom_3,custom_4' | split: ',' -%}
+  {%- assign queries = q_reviews | append: nl | append: q_mine | append: nl | append: q_assigned | append: nl | append: q_mentions | append: nl | append: q_issues | append: nl | append: q_incoming | append: nl | append: q_custom_1 | append: nl | append: q_custom_2 | append: nl | append: q_custom_3 | append: nl | append: q_custom_4 | append: nl | append: 'end' | split: nl -%}
   {%- assign declared = '' -%}
   {%- assign fields = '' -%}
   {%- assign values = '' -%}
@@ -158,6 +194,12 @@ custom_fields:
   - Review requests, then your pull requests, then assigned to you: reviews
   - Your pull requests, then assigned to you, then review requests: mine
   default: assigned
+- keyname: section_order
+  field_type: string
+  name: Section order
+  optional: true
+  description: The order the sections are drawn in, separated by commas. Use reviews, mine, assigned, mentions, issues, incoming, custom 1 to custom 4, or the titles you gave them. Sections you leave out follow in their usual order. This does not change which item leads the screen. Leave empty to follow "What matters most".
+  placeholder: assigned, incoming, mine, reviews
 - keyname: reviews
   field_type: select
   name: Review requests
@@ -167,6 +209,18 @@ custom_fields:
   - Only requests to you directly: direct
   - 'Off': 'off'
   default: all
+- keyname: reviews_title
+  field_type: string
+  name: 'Review requests: title'
+  optional: true
+  description: Your own name for this section. Leave empty to keep "Review requests".
+  placeholder: To review
+- keyname: reviews_repositories
+  field_type: string
+  name: 'Review requests: where'
+  optional: true
+  description: 'Only for this section: the repositories or owners to look in, written like Repositories, in place of that list. A single * means everywhere. Leave empty to use Repositories.'
+  placeholder: my-org, octocat/hello-world
 - keyname: mine
   field_type: select
   name: Your pull requests
@@ -176,6 +230,18 @@ custom_fields:
   - Only those needing action: attention
   - 'Off': 'off'
   default: all
+- keyname: mine_title
+  field_type: string
+  name: 'Your pull requests: title'
+  optional: true
+  description: Your own name for this section. Leave empty to keep "Your pull requests".
+  placeholder: My work
+- keyname: mine_repositories
+  field_type: string
+  name: 'Your pull requests: where'
+  optional: true
+  description: 'Only for this section: the repositories or owners to look in, written like Repositories, in place of that list. A single * means everywhere. Leave empty to use Repositories.'
+  placeholder: my-org, octocat/hello-world
 - keyname: assigned
   field_type: select
   name: Assigned to you
@@ -185,6 +251,18 @@ custom_fields:
   - Pull requests only: prs
   - 'Off': 'off'
   default: all
+- keyname: assigned_title
+  field_type: string
+  name: 'Assigned to you: title'
+  optional: true
+  description: Your own name for this section. Leave empty to keep "Assigned to you".
+  placeholder: To do
+- keyname: assigned_repositories
+  field_type: string
+  name: 'Assigned to you: where'
+  optional: true
+  description: 'Only for this section: the repositories or owners to look in, written like Repositories, in place of that list. A single * means everywhere. Leave empty to use Repositories.'
+  placeholder: my-org, octocat/hello-world
 - keyname: mentions
   field_type: select
   name: Mentions
@@ -193,6 +271,18 @@ custom_fields:
   - 'Off': 'off'
   - 'On': 'on'
   default: 'off'
+- keyname: mentions_title
+  field_type: string
+  name: 'Mentions: title'
+  optional: true
+  description: Your own name for this section. Leave empty to keep "Mentions".
+  placeholder: Pings
+- keyname: mentions_repositories
+  field_type: string
+  name: 'Mentions: where'
+  optional: true
+  description: 'Only for this section: the repositories or owners to look in, written like Repositories, in place of that list. A single * means everywhere. Leave empty to use Repositories.'
+  placeholder: my-org, octocat/hello-world
 - keyname: issues
   field_type: select
   name: Open issues
@@ -201,6 +291,18 @@ custom_fields:
   - 'On': 'on'
   - 'Off': 'off'
   default: 'on'
+- keyname: issues_title
+  field_type: string
+  name: 'Open issues: title'
+  optional: true
+  description: Your own name for this section. Leave empty to keep "Open issues".
+  placeholder: Backlog
+- keyname: issues_repositories
+  field_type: string
+  name: 'Open issues: where'
+  optional: true
+  description: 'Only for this section: the repositories or owners to follow, written like Repositories. Leave empty to use Projects to watch.'
+  placeholder: my-org, octocat/hello-world
 - keyname: incoming
   field_type: select
   name: Incoming pull requests
@@ -209,6 +311,18 @@ custom_fields:
   - 'On': 'on'
   - 'Off': 'off'
   default: 'on'
+- keyname: incoming_title
+  field_type: string
+  name: 'Incoming pull requests: title'
+  optional: true
+  description: Your own name for this section. Leave empty to keep "Incoming pull requests".
+  placeholder: From contributors
+- keyname: incoming_repositories
+  field_type: string
+  name: 'Incoming pull requests: where'
+  optional: true
+  description: 'Only for this section: the repositories or owners to follow, written like Repositories. Leave empty to use Projects to watch.'
+  placeholder: my-org, octocat/hello-world
 - keyname: custom_1_title
   field_type: string
   name: Custom section title
@@ -230,6 +344,26 @@ custom_fields:
   name: Second custom section search
   optional: true
   placeholder: is:pr is:open author:app/dependabot user:@me
+- keyname: custom_3_title
+  field_type: string
+  name: Third custom section title
+  optional: true
+  placeholder: Release blockers
+- keyname: custom_3_query
+  field_type: string
+  name: Third custom section search
+  optional: true
+  placeholder: is:open label:release-blocker org:my-org
+- keyname: custom_4_title
+  field_type: string
+  name: Fourth custom section title
+  optional: true
+  placeholder: Waiting on me
+- keyname: custom_4_query
+  field_type: string
+  name: Fourth custom section search
+  optional: true
+  placeholder: is:pr is:open reviewed-by:@me -author:@me
 - keyname: filters
   field_type: string
   name: Extra filters
@@ -320,7 +454,7 @@ custom_fields:
 - keyname: about
   field_type: author_bio
   name: About GitHub Inbox
-  description: 'An independent TRMNL recipe that shows what is waiting for you on GitHub. Sign in with GitHub and it reads your pull requests and issues, read-only, straight from GitHub to TRMNL. Nothing is sent anywhere else. Private repositories that belong to someone else appear once their owner installs the GitHub Inbox app, or when you add a personal access token in the settings. Not affiliated with or endorsed by GitHub.<br><br>GitHub Inbox answers one question from across the room: is anything waiting for me? Say what matters most to you and pick the sections you care about: pull requests waiting for your review, your own pull requests with their review and check status, issues and pull requests assigned to you, pull requests other people open in your repositories, mentions, open issues, and up to two sections driven by any GitHub search you write. Limit everything to the repositories and organisations you choose, or leave it open to all of GitHub.<br><br>Show a count per section, a list, or both. Group the list by section or repository, choose what appears under each title, set the order, hide drafts, filter out bots, and mark recent activity. Full-screen and all three mashup layouts are included, in light or dark.'
+  description: 'An independent TRMNL recipe that shows what is waiting for you on GitHub. Sign in with GitHub and it reads your pull requests and issues, read-only, straight from GitHub to TRMNL. Nothing is sent anywhere else. Private repositories that belong to someone else appear once their owner installs the GitHub Inbox app, or when you add a personal access token in the settings. Not affiliated with or endorsed by GitHub.<br><br>GitHub Inbox answers one question from across the room: is anything waiting for me? Say what matters most to you and pick the sections you care about: pull requests waiting for your review, your own pull requests with their review and check status, issues and pull requests assigned to you, pull requests other people open in your repositories, mentions, open issues, and up to four sections driven by any GitHub search you write. Rename and reorder the sections, and limit everything, or one section at a time, to the repositories and organisations you choose, or leave it open to all of GitHub.<br><br>Show a count per section, a list, or both. Group the list by section or repository, choose what appears under each title, set the order, hide drafts, filter out bots, and mark recent activity. Full-screen and all three mashup layouts are included, in light or dark.'
   category: programming,productivity
   github_url: https://github.com/barrymichaeldoyle/trmnl-plugins
   learn_more_url: https://github.com/barrymichaeldoyle/trmnl-plugins/tree/main/apps/github-inbox

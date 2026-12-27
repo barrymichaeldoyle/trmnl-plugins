@@ -13,7 +13,15 @@ const SECTIONS = [
   { key: 'incoming', title: 'Incoming pull requests', short: 'Incoming', tag: 'Incoming' },
   { key: 'custom_1', title: 'Custom search', short: 'Custom', tag: 'Custom' },
   { key: 'custom_2', title: 'Custom search 2', short: 'Custom 2', tag: 'Custom' },
+  { key: 'custom_3', title: 'Custom search 3', short: 'Custom 3', tag: 'Custom' },
+  { key: 'custom_4', title: 'Custom search 4', short: 'Custom 4', tag: 'Custom' },
 ];
+// Other names a section answers to in the Section order setting.
+const ALIASES = {
+  reviews: ['review', 'review requests'], mine: ['yours', 'your prs', 'your pull requests', 'my prs', 'my pull requests', 'pull requests', 'prs'],
+  assigned: ['assigned to you', 'assigned to me'], mentions: ['mention'], issues: ['issue', 'open issues'], incoming: ['incoming prs', 'incoming pull requests'],
+  custom_1: ['custom', 'custom 1'], custom_2: ['custom 2'], custom_3: ['custom 3'], custom_4: ['custom 4'],
+};
 // What matters most: the order of the three personal sections, which is also
 // the order they are drawn in and the order the lead is chosen by.
 const PRIORITIES = { assigned: ['assigned', 'mine', 'reviews'], reviews: ['reviews', 'mine', 'assigned'], mine: ['mine', 'assigned', 'reviews'] };
@@ -130,6 +138,14 @@ function transform(input) {
   // The three personal sections in the chosen order, then the rest as listed.
   const place = key => (priority.includes(key) ? priority.indexOf(key) : priority.length + SECTIONS.findIndex(section => section.key === key));
   const shown = [...present].sort((a, b) => place(a.key) - place(b.key));
+  const titled = key => clean(String(options[`${key}_title`] || '')).slice(0, 40);
+  // Section order: the sections the installer lists, by key, usual name or
+  // their own title, come first in that order; the rest keep their places.
+  const plain = text => String(text || '').toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const asked = String(options.section_order || '').split(/[,;\n>]+/).map(plain).filter(Boolean).map(name => {
+    const match = SECTIONS.find(section => [section.key, section.title, section.short, titled(section.key), ...(ALIASES[section.key] || [])].map(plain).includes(name));
+    return match ? match.key : '';
+  }).filter((key, index, list) => key && list.indexOf(key) === index);
   const hideDrafts = options.drafts === 'hide';
   const most = grouping === 'none' ? LIST_LIMIT : GROUP_LIMIT;
   const limit = Math.min(most, Math.max(1, Math.round(Number(options.max_items)) || most));
@@ -160,13 +176,20 @@ function transform(input) {
       items = items.filter(item => item.attention);
       count = items.length;
     }
-    const custom = /^custom_(\d)$/.exec(section.key);
-    const named = custom ? clean(String(options[`custom_${custom[1]}_title`] || '')).slice(0, 40) : '';
+    // The installer's own name for a section; a built-in one keeps its short tag.
+    const named = titled(section.key);
+    const custom = section.key.startsWith('custom_');
     for (const item of items) found.set(item.id, [...(found.get(item.id) || []), section.key]);
     const fresh = items.filter(item => !seen.has(item.id));
     for (const item of fresh) seen.add(item.id);
-    return { key: section.key, title: named || section.title, short: named || section.short, tag: named || section.tag, count, count_label: `${compact(count)}${approximate ? '+' : ''}`, items: fresh };
+    return { key: section.key, title: named || section.title, short: named || section.short, tag: (custom && named) || section.tag, count, count_label: `${compact(count)}${approximate ? '+' : ''}`, items: fresh };
   });
+  // Items are shared out in the order of what matters most, then the sections are drawn in the order asked for.
+  if (asked.length) {
+    const usual = sections.map(section => section.key);
+    const spot = key => (asked.includes(key) ? asked.indexOf(key) : asked.length + usual.indexOf(key));
+    sections.sort((a, b) => spot(a.key) - spot(b.key));
+  }
 
   // What every section said about an item also decides how its row is drawn:
   // a request for your review stays one under Assigned, and your own pull

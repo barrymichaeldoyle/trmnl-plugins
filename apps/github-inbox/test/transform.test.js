@@ -1269,3 +1269,32 @@ test('the two halves of a custom search are put back in the order the search its
   assert.deepEqual(titles(list(assigned, { sort: 'created-asc' })), [oldest]);
   assert.deepEqual(titles(list(assigned, { sort: 'comments-desc' })), [discussed]);
 });
+
+test('sections are drawn in the order asked for, by key, usual name or own title, and the rest keep their places', () => {
+  const sections = { reviews: [pull(1)], mine: [pull(2)], assigned: [issue(3)], issues: [issue(5)], incoming: [pull(6)], custom_1: [issue(7)], custom_3: [issue(9)] };
+  const keys = options => list(sections, options).counts.map(entry => entry.key);
+  assert.deepEqual(keys({}), ['assigned', 'mine', 'reviews', 'issues', 'incoming', 'custom_1', 'custom_3']);
+  assert.deepEqual(keys({ section_order: 'incoming, Your Pull-Requests; custom 3' }), ['incoming', 'mine', 'custom_3', 'assigned', 'reviews', 'issues', 'custom_1']);
+  assert.deepEqual(keys({ section_order: 'Help wanted, backlog, nonsense, backlog', custom_1_title: 'Help wanted', issues_title: 'Backlog' }), ['custom_1', 'issues', 'assigned', 'mine', 'reviews', 'incoming', 'custom_3']);
+  // Groups follow the same order.
+  assert.deepEqual(list(sections, { section_order: 'reviews, issues' }).groups.map(group => group.heading).slice(0, 3), ['Review requests', 'Open issues', 'Assigned to you']);
+});
+
+test('the order sections are drawn in does not change where an item is listed or what leads', () => {
+  const both = issue(3);
+  const sections = { assigned: [both], issues: [both, issue(5, { hours: 2 })] };
+  const usual = run(inbox(sections));
+  const moved = run(inbox(sections), { options: { section_order: 'issues, assigned' } });
+  assert.deepEqual(moved.counts.map(entry => entry.key), ['issues', 'assigned']);
+  // The issue found by both stays under Assigned, which is where what matters most puts it.
+  assert.deepEqual(list(sections, { section_order: 'issues, assigned' }).groups.map(group => [group.heading, group.items.map(item => item.title)]), [['Open issues', ['Issue 5']], ['Assigned to you', ['Issue 3']]]);
+  assert.deepEqual(moved.next, usual.next);
+});
+
+test('a built-in section takes the title it is given and keeps its short tag', () => {
+  const sections = { reviews: [pull(1)], assigned: [issue(3)], custom_4: [issue(8)] };
+  const result = list(sections, { reviews_title: 'To review 🌱', custom_4_title: 'Blockers', group_by: 'none' });
+  assert.deepEqual(result.counts.map(entry => [entry.key, entry.label, entry.title]), [['assigned', 'Assigned', 'Assigned to you'], ['reviews', 'To review', 'To review'], ['custom_4', 'Blockers', 'Blockers']]);
+  const grouped = list(sections, { reviews_title: 'To review' });
+  assert.deepEqual(grouped.groups.map(group => group.heading), ['Assigned to you', 'To review', 'Custom search 4']);
+});
