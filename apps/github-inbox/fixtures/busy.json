@@ -1,0 +1,3505 @@
+{
+  "data": {
+    "viewer": {
+      "login": "marlowe"
+    },
+    "rateLimit": {
+      "remaining": 4987,
+      "resetAt": "2026-12-18T14:30:00.000Z"
+    },
+    "reviews": {
+      "issueCount": 14,
+      "nodes": [
+        {
+          "__typename": "PullRequest",
+          "number": 869,
+          "title": "Speed up cold starts by loading the route table lazily instead of at import time",
+          "updatedAt": "2026-12-18T13:00:00.000Z",
+          "createdAt": "2026-12-17T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "CHANGES_REQUESTED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "tobias-k"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "FAILURE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 862,
+          "title": "Typo in README",
+          "updatedAt": "2026-12-18T10:00:00.000Z",
+          "createdAt": "2026-12-17T06:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "sakura-m"
+          },
+          "comments": {
+            "totalCount": 2
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 855,
+          "title": "Handle a timezone change while the booking form is open without losing what the customer typed",
+          "updatedAt": "2026-12-18T07:00:00.000Z",
+          "createdAt": "2026-12-16T21:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "REVIEW_REQUIRED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/internal-developer-platform-docs"
+          },
+          "author": {
+            "login": "priya-n"
+          },
+          "comments": {
+            "totalCount": 4
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 848,
+          "title": "Trim the Docker image",
+          "updatedAt": "2026-12-18T04:00:00.000Z",
+          "createdAt": "2026-12-16T12:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "APPROVED",
+          "mergeable": "CONFLICTING",
+          "repository": {
+            "nameWithOwner": "open-cartography/tilekit"
+          },
+          "author": {
+            "login": "devon-w"
+          },
+          "comments": {
+            "totalCount": 6
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 841,
+          "title": "Move the nightly export to the queue",
+          "updatedAt": "2026-12-18T01:00:00.000Z",
+          "createdAt": "2026-12-16T03:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "CHANGES_REQUESTED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "a-very-long-contributor-handle"
+          },
+          "comments": {
+            "totalCount": 8
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "FAILURE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 834,
+          "title": "Fix the flaky retry test",
+          "updatedAt": "2026-12-17T22:00:00.000Z",
+          "createdAt": "2026-12-15T18:00:00.000Z",
+          "isDraft": true,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/design-tokens"
+          },
+          "author": {
+            "login": "ines-r"
+          },
+          "comments": {
+            "totalCount": 1
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 827,
+          "title": "Stop the sidebar jumping when the scrollbar appears on Windows",
+          "updatedAt": "2026-12-17T19:00:00.000Z",
+          "createdAt": "2026-12-15T09:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "REVIEW_REQUIRED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "dependabot[bot]"
+          },
+          "comments": {
+            "totalCount": 3
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 820,
+          "title": "Dark mode",
+          "updatedAt": "2026-12-17T16:00:00.000Z",
+          "createdAt": "2026-12-15T00:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "APPROVED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "tobias-k"
+          },
+          "comments": {
+            "totalCount": 5
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 813,
+          "title": "Let admins merge duplicate customer records",
+          "updatedAt": "2026-12-17T13:00:00.000Z",
+          "createdAt": "2026-12-14T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "CHANGES_REQUESTED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/internal-developer-platform-docs"
+          },
+          "author": {
+            "login": "sakura-m"
+          },
+          "comments": {
+            "totalCount": 7
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "FAILURE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 806,
+          "title": "Tidy the logger",
+          "updatedAt": "2026-12-02T10:00:00.000Z",
+          "createdAt": "2026-10-30T06:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "open-cartography/tilekit"
+          },
+          "author": {
+            "login": "priya-n"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 799,
+          "title": "Show a friendlier message when the payment provider times out during checkout",
+          "updatedAt": "2026-11-30T15:00:00.000Z",
+          "createdAt": "2026-10-24T21:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "REVIEW_REQUIRED",
+          "mergeable": "CONFLICTING",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "devon-w"
+          },
+          "comments": {
+            "totalCount": 2
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 792,
+          "title": "Upgrade to Node 24",
+          "updatedAt": "2026-11-28T20:00:00.000Z",
+          "createdAt": "2026-10-19T12:00:00.000Z",
+          "isDraft": true,
+          "reviewDecision": "APPROVED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/design-tokens"
+          },
+          "author": {
+            "login": "a-very-long-contributor-handle"
+          },
+          "comments": {
+            "totalCount": 4
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 785,
+          "title": "Speed up cold starts by loading the route table lazily instead of at import time",
+          "updatedAt": "2026-11-27T01:00:00.000Z",
+          "createdAt": "2026-10-14T03:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "CHANGES_REQUESTED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "ines-r"
+          },
+          "comments": {
+            "totalCount": 6
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "FAILURE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 778,
+          "title": "Typo in README",
+          "updatedAt": "2026-11-25T06:00:00.000Z",
+          "createdAt": "2026-10-08T18:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "dependabot[bot]"
+          },
+          "comments": {
+            "totalCount": 8
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "mine": {
+      "issueCount": 27,
+      "nodes": [
+        {
+          "__typename": "PullRequest",
+          "number": 838,
+          "title": "Dark mode",
+          "updatedAt": "2026-12-18T13:00:00.000Z",
+          "createdAt": "2026-12-17T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "APPROVED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/design-tokens"
+          },
+          "author": {
+            "login": "ines-r"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 831,
+          "title": "Let admins merge duplicate customer records",
+          "updatedAt": "2026-12-18T09:00:00.000Z",
+          "createdAt": "2026-12-17T03:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "CHANGES_REQUESTED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "dependabot[bot]"
+          },
+          "comments": {
+            "totalCount": 2
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 824,
+          "title": "Tidy the logger",
+          "updatedAt": "2026-12-18T05:00:00.000Z",
+          "createdAt": "2026-12-16T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "tobias-k"
+          },
+          "comments": {
+            "totalCount": 4
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 817,
+          "title": "Show a friendlier message when the payment provider times out during checkout",
+          "updatedAt": "2026-12-18T01:00:00.000Z",
+          "createdAt": "2026-12-16T03:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "REVIEW_REQUIRED",
+          "mergeable": "CONFLICTING",
+          "repository": {
+            "nameWithOwner": "northwind/internal-developer-platform-docs"
+          },
+          "author": {
+            "login": "sakura-m"
+          },
+          "comments": {
+            "totalCount": 6
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "FAILURE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 810,
+          "title": "Upgrade to Node 24",
+          "updatedAt": "2026-12-17T21:00:00.000Z",
+          "createdAt": "2026-12-15T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "APPROVED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "open-cartography/tilekit"
+          },
+          "author": {
+            "login": "priya-n"
+          },
+          "comments": {
+            "totalCount": 8
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 803,
+          "title": "Speed up cold starts by loading the route table lazily instead of at import time",
+          "updatedAt": "2026-12-17T17:00:00.000Z",
+          "createdAt": "2026-12-15T03:00:00.000Z",
+          "isDraft": true,
+          "reviewDecision": "CHANGES_REQUESTED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "devon-w"
+          },
+          "comments": {
+            "totalCount": 1
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 796,
+          "title": "Typo in README",
+          "updatedAt": "2026-12-17T13:00:00.000Z",
+          "createdAt": "2026-12-14T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/design-tokens"
+          },
+          "author": {
+            "login": "a-very-long-contributor-handle"
+          },
+          "comments": {
+            "totalCount": 3
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 789,
+          "title": "Handle a timezone change while the booking form is open without losing what the customer typed",
+          "updatedAt": "2026-12-17T09:00:00.000Z",
+          "createdAt": "2026-12-14T03:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "REVIEW_REQUIRED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "ines-r"
+          },
+          "comments": {
+            "totalCount": 5
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "FAILURE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 782,
+          "title": "Trim the Docker image",
+          "updatedAt": "2026-12-17T05:00:00.000Z",
+          "createdAt": "2026-12-13T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "APPROVED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "dependabot[bot]"
+          },
+          "comments": {
+            "totalCount": 7
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 775,
+          "title": "Move the nightly export to the queue",
+          "updatedAt": "2026-12-02T01:00:00.000Z",
+          "createdAt": "2026-10-29T03:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "CHANGES_REQUESTED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/internal-developer-platform-docs"
+          },
+          "author": {
+            "login": "tobias-k"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 768,
+          "title": "Fix the flaky retry test",
+          "updatedAt": "2026-11-30T05:00:00.000Z",
+          "createdAt": "2026-10-23T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "CONFLICTING",
+          "repository": {
+            "nameWithOwner": "open-cartography/tilekit"
+          },
+          "author": {
+            "login": "sakura-m"
+          },
+          "comments": {
+            "totalCount": 2
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 761,
+          "title": "Stop the sidebar jumping when the scrollbar appears on Windows",
+          "updatedAt": "2026-11-28T09:00:00.000Z",
+          "createdAt": "2026-10-18T03:00:00.000Z",
+          "isDraft": true,
+          "reviewDecision": "REVIEW_REQUIRED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "priya-n"
+          },
+          "comments": {
+            "totalCount": 4
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "FAILURE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 754,
+          "title": "Dark mode",
+          "updatedAt": "2026-11-26T13:00:00.000Z",
+          "createdAt": "2026-10-12T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "APPROVED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/design-tokens"
+          },
+          "author": {
+            "login": "devon-w"
+          },
+          "comments": {
+            "totalCount": 6
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 747,
+          "title": "Let admins merge duplicate customer records",
+          "updatedAt": "2026-11-24T17:00:00.000Z",
+          "createdAt": "2026-10-07T03:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "CHANGES_REQUESTED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "a-very-long-contributor-handle"
+          },
+          "comments": {
+            "totalCount": 8
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 740,
+          "title": "Tidy the logger",
+          "updatedAt": "2026-11-22T21:00:00.000Z",
+          "createdAt": "2026-10-01T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "ines-r"
+          },
+          "comments": {
+            "totalCount": 1
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 733,
+          "title": "Show a friendlier message when the payment provider times out during checkout",
+          "updatedAt": "2026-11-21T01:00:00.000Z",
+          "createdAt": "2026-09-26T03:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "REVIEW_REQUIRED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/internal-developer-platform-docs"
+          },
+          "author": {
+            "login": "dependabot[bot]"
+          },
+          "comments": {
+            "totalCount": 3
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "FAILURE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 726,
+          "title": "Upgrade to Node 24",
+          "updatedAt": "2026-11-19T05:00:00.000Z",
+          "createdAt": "2026-09-20T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "APPROVED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "open-cartography/tilekit"
+          },
+          "author": {
+            "login": "tobias-k"
+          },
+          "comments": {
+            "totalCount": 5
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 719,
+          "title": "Speed up cold starts by loading the route table lazily instead of at import time",
+          "updatedAt": "2026-11-17T09:00:00.000Z",
+          "createdAt": "2026-09-15T03:00:00.000Z",
+          "isDraft": true,
+          "reviewDecision": "CHANGES_REQUESTED",
+          "mergeable": "CONFLICTING",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "sakura-m"
+          },
+          "comments": {
+            "totalCount": 7
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 712,
+          "title": "Typo in README",
+          "updatedAt": "2026-11-15T13:00:00.000Z",
+          "createdAt": "2026-09-09T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/design-tokens"
+          },
+          "author": {
+            "login": "priya-n"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 705,
+          "title": "Handle a timezone change while the booking form is open without losing what the customer typed",
+          "updatedAt": "2026-11-13T17:00:00.000Z",
+          "createdAt": "2026-09-04T03:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "REVIEW_REQUIRED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "devon-w"
+          },
+          "comments": {
+            "totalCount": 2
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "FAILURE"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "assigned": {
+      "issueCount": 12,
+      "nodes": [
+        {
+          "__typename": "Issue",
+          "number": 807,
+          "title": "Handle a timezone change while the booking form is open without losing what the customer typed",
+          "updatedAt": "2026-12-18T13:00:00.000Z",
+          "createdAt": "2026-12-17T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "devon-w"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 800,
+          "title": "Trim the Docker image",
+          "updatedAt": "2026-12-18T08:00:00.000Z",
+          "createdAt": "2026-12-17T00:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "APPROVED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/design-tokens"
+          },
+          "author": {
+            "login": "a-very-long-contributor-handle"
+          },
+          "comments": {
+            "totalCount": 2
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 793,
+          "title": "Move the nightly export to the queue",
+          "updatedAt": "2026-12-18T03:00:00.000Z",
+          "createdAt": "2026-12-15T12:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "ines-r"
+          },
+          "comments": {
+            "totalCount": 6
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 786,
+          "title": "Fix the flaky retry test",
+          "updatedAt": "2026-12-17T22:00:00.000Z",
+          "createdAt": "2026-12-15T18:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "CONFLICTING",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "dependabot[bot]"
+          },
+          "comments": {
+            "totalCount": 6
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 779,
+          "title": "Stop the sidebar jumping when the scrollbar appears on Windows",
+          "updatedAt": "2026-12-17T17:00:00.000Z",
+          "createdAt": "2026-12-13T20:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/internal-developer-platform-docs"
+          },
+          "author": {
+            "login": "tobias-k"
+          },
+          "comments": {
+            "totalCount": 1
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 772,
+          "title": "Dark mode",
+          "updatedAt": "2026-12-17T12:00:00.000Z",
+          "createdAt": "2026-12-14T12:00:00.000Z",
+          "isDraft": true,
+          "reviewDecision": "APPROVED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "open-cartography/tilekit"
+          },
+          "author": {
+            "login": "sakura-m"
+          },
+          "comments": {
+            "totalCount": 1
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 765,
+          "title": "Let admins merge duplicate customer records",
+          "updatedAt": "2026-12-17T07:00:00.000Z",
+          "createdAt": "2026-12-12T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "priya-n"
+          },
+          "comments": {
+            "totalCount": 7
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 758,
+          "title": "Tidy the logger",
+          "updatedAt": "2026-12-17T02:00:00.000Z",
+          "createdAt": "2026-12-13T06:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/design-tokens"
+          },
+          "author": {
+            "login": "devon-w"
+          },
+          "comments": {
+            "totalCount": 5
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 751,
+          "title": "Show a friendlier message when the payment provider times out during checkout",
+          "updatedAt": "2026-12-16T21:00:00.000Z",
+          "createdAt": "2026-12-10T12:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "a-very-long-contributor-handle"
+          },
+          "comments": {
+            "totalCount": 2
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 744,
+          "title": "Upgrade to Node 24",
+          "updatedAt": "2026-12-01T16:00:00.000Z",
+          "createdAt": "2026-10-28T00:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "APPROVED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "ines-r"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 737,
+          "title": "Speed up cold starts by loading the route table lazily instead of at import time",
+          "updatedAt": "2026-11-29T19:00:00.000Z",
+          "createdAt": "2026-10-03T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/internal-developer-platform-docs"
+          },
+          "author": {
+            "login": "dependabot[bot]"
+          },
+          "comments": {
+            "totalCount": 8
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 730,
+          "title": "Typo in README",
+          "updatedAt": "2026-11-27T22:00:00.000Z",
+          "createdAt": "2026-10-16T18:00:00.000Z",
+          "isDraft": true,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "open-cartography/tilekit"
+          },
+          "author": {
+            "login": "tobias-k"
+          },
+          "comments": {
+            "totalCount": 4
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "mentions": {
+      "issueCount": 143,
+      "nodes": [
+        {
+          "__typename": "PullRequest",
+          "number": 776,
+          "title": "Tidy the logger",
+          "updatedAt": "2026-12-18T13:00:00.000Z",
+          "createdAt": "2026-12-17T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "open-cartography/tilekit"
+          },
+          "author": {
+            "login": "sakura-m"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 769,
+          "title": "Show a friendlier message when the payment provider times out during checkout",
+          "updatedAt": "2026-12-18T07:00:00.000Z",
+          "createdAt": "2026-12-16T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "priya-n"
+          },
+          "comments": {
+            "totalCount": 3
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 762,
+          "title": "Upgrade to Node 24",
+          "updatedAt": "2026-12-18T01:00:00.000Z",
+          "createdAt": "2026-12-16T03:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "APPROVED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/design-tokens"
+          },
+          "author": {
+            "login": "devon-w"
+          },
+          "comments": {
+            "totalCount": 4
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 755,
+          "title": "Speed up cold starts by loading the route table lazily instead of at import time",
+          "updatedAt": "2026-12-17T19:00:00.000Z",
+          "createdAt": "2026-12-14T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "a-very-long-contributor-handle"
+          },
+          "comments": {
+            "totalCount": 9
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 748,
+          "title": "Typo in README",
+          "updatedAt": "2026-12-17T13:00:00.000Z",
+          "createdAt": "2026-12-14T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "ines-r"
+          },
+          "comments": {
+            "totalCount": 8
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 741,
+          "title": "Handle a timezone change while the booking form is open without losing what the customer typed",
+          "updatedAt": "2026-12-17T07:00:00.000Z",
+          "createdAt": "2026-12-12T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/internal-developer-platform-docs"
+          },
+          "author": {
+            "login": "dependabot[bot]"
+          },
+          "comments": {
+            "totalCount": 4
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 734,
+          "title": "Trim the Docker image",
+          "updatedAt": "2026-12-17T01:00:00.000Z",
+          "createdAt": "2026-12-13T03:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "APPROVED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "open-cartography/tilekit"
+          },
+          "author": {
+            "login": "tobias-k"
+          },
+          "comments": {
+            "totalCount": 3
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 727,
+          "title": "Move the nightly export to the queue",
+          "updatedAt": "2026-12-16T19:00:00.000Z",
+          "createdAt": "2026-12-10T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "sakura-m"
+          },
+          "comments": {
+            "totalCount": 10
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 720,
+          "title": "Fix the flaky retry test",
+          "updatedAt": "2026-12-16T13:00:00.000Z",
+          "createdAt": "2026-12-11T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/design-tokens"
+          },
+          "author": {
+            "login": "priya-n"
+          },
+          "comments": {
+            "totalCount": 7
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 713,
+          "title": "Stop the sidebar jumping when the scrollbar appears on Windows",
+          "updatedAt": "2026-12-01T07:00:00.000Z",
+          "createdAt": "2026-10-09T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "devon-w"
+          },
+          "comments": {
+            "totalCount": 5
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 706,
+          "title": "Dark mode",
+          "updatedAt": "2026-11-29T09:00:00.000Z",
+          "createdAt": "2026-10-21T03:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "APPROVED",
+          "mergeable": "CONFLICTING",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "a-very-long-contributor-handle"
+          },
+          "comments": {
+            "totalCount": 2
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 699,
+          "title": "Let admins merge duplicate customer records",
+          "updatedAt": "2026-11-27T11:00:00.000Z",
+          "createdAt": "2026-09-23T20:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/internal-developer-platform-docs"
+          },
+          "author": {
+            "login": "ines-r"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 692,
+          "title": "Tidy the logger",
+          "updatedAt": "2026-11-25T13:00:00.000Z",
+          "createdAt": "2026-10-09T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "open-cartography/tilekit"
+          },
+          "author": {
+            "login": "dependabot[bot]"
+          },
+          "comments": {
+            "totalCount": 6
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 685,
+          "title": "Show a friendlier message when the payment provider times out during checkout",
+          "updatedAt": "2026-11-23T15:00:00.000Z",
+          "createdAt": "2026-09-08T12:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "tobias-k"
+          },
+          "comments": {
+            "totalCount": 6
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 678,
+          "title": "Upgrade to Node 24",
+          "updatedAt": "2026-11-21T17:00:00.000Z",
+          "createdAt": "2026-09-28T03:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "APPROVED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/design-tokens"
+          },
+          "author": {
+            "login": "sakura-m"
+          },
+          "comments": {
+            "totalCount": 1
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 671,
+          "title": "Speed up cold starts by loading the route table lazily instead of at import time",
+          "updatedAt": "2026-11-19T19:00:00.000Z",
+          "createdAt": "2026-08-24T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "priya-n"
+          },
+          "comments": {
+            "totalCount": 1
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 664,
+          "title": "Typo in README",
+          "updatedAt": "2026-11-17T21:00:00.000Z",
+          "createdAt": "2026-09-16T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "devon-w"
+          },
+          "comments": {
+            "totalCount": 5
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 657,
+          "title": "Handle a timezone change while the booking form is open without losing what the customer typed",
+          "updatedAt": "2026-11-15T23:00:00.000Z",
+          "createdAt": "2026-08-08T20:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/internal-developer-platform-docs"
+          },
+          "author": {
+            "login": "a-very-long-contributor-handle"
+          },
+          "comments": {
+            "totalCount": 7
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 650,
+          "title": "Trim the Docker image",
+          "updatedAt": "2026-11-14T01:00:00.000Z",
+          "createdAt": "2026-09-05T03:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "APPROVED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "open-cartography/tilekit"
+          },
+          "author": {
+            "login": "ines-r"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 643,
+          "title": "Move the nightly export to the queue",
+          "updatedAt": "2026-11-12T03:00:00.000Z",
+          "createdAt": "2026-07-24T12:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "dependabot[bot]"
+          },
+          "comments": {
+            "totalCount": 2
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "issues": {
+      "issueCount": 1204,
+      "nodes": [
+        {
+          "__typename": "Issue",
+          "number": 745,
+          "title": "Move the nightly export to the queue",
+          "updatedAt": "2026-12-18T13:00:00.000Z",
+          "createdAt": "2026-12-17T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/internal-developer-platform-docs"
+          },
+          "author": {
+            "login": "dependabot[bot]"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 738,
+          "title": "Fix the flaky retry test",
+          "updatedAt": "2026-12-18T11:00:00.000Z",
+          "createdAt": "2026-12-16T20:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "open-cartography/tilekit"
+          },
+          "author": {
+            "login": "tobias-k"
+          },
+          "comments": {
+            "totalCount": 3
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 731,
+          "title": "Stop the sidebar jumping when the scrollbar appears on Windows",
+          "updatedAt": "2026-12-18T09:00:00.000Z",
+          "createdAt": "2026-12-16T12:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "sakura-m"
+          },
+          "comments": {
+            "totalCount": 6
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 724,
+          "title": "Dark mode",
+          "updatedAt": "2026-12-18T07:00:00.000Z",
+          "createdAt": "2026-12-16T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/design-tokens"
+          },
+          "author": {
+            "login": "priya-n"
+          },
+          "comments": {
+            "totalCount": 9
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 717,
+          "title": "Let admins merge duplicate customer records",
+          "updatedAt": "2026-12-18T05:00:00.000Z",
+          "createdAt": "2026-12-15T20:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "devon-w"
+          },
+          "comments": {
+            "totalCount": 1
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 710,
+          "title": "Tidy the logger",
+          "updatedAt": "2026-12-18T03:00:00.000Z",
+          "createdAt": "2026-12-15T12:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "a-very-long-contributor-handle"
+          },
+          "comments": {
+            "totalCount": 4
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 703,
+          "title": "Show a friendlier message when the payment provider times out during checkout",
+          "updatedAt": "2026-12-18T01:00:00.000Z",
+          "createdAt": "2026-12-15T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/internal-developer-platform-docs"
+          },
+          "author": {
+            "login": "ines-r"
+          },
+          "comments": {
+            "totalCount": 7
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 696,
+          "title": "Upgrade to Node 24",
+          "updatedAt": "2026-12-17T23:00:00.000Z",
+          "createdAt": "2026-12-14T20:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "open-cartography/tilekit"
+          },
+          "author": {
+            "login": "dependabot[bot]"
+          },
+          "comments": {
+            "totalCount": 10
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 689,
+          "title": "Speed up cold starts by loading the route table lazily instead of at import time",
+          "updatedAt": "2026-12-17T21:00:00.000Z",
+          "createdAt": "2026-12-14T12:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "tobias-k"
+          },
+          "comments": {
+            "totalCount": 2
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 682,
+          "title": "Typo in README",
+          "updatedAt": "2026-12-02T19:00:00.000Z",
+          "createdAt": "2026-10-15T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/design-tokens"
+          },
+          "author": {
+            "login": "sakura-m"
+          },
+          "comments": {
+            "totalCount": 5
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 675,
+          "title": "Handle a timezone change while the booking form is open without losing what the customer typed",
+          "updatedAt": "2026-12-01T01:00:00.000Z",
+          "createdAt": "2026-10-08T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "priya-n"
+          },
+          "comments": {
+            "totalCount": 8
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 668,
+          "title": "Trim the Docker image",
+          "updatedAt": "2026-11-29T07:00:00.000Z",
+          "createdAt": "2026-10-01T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "devon-w"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 661,
+          "title": "Move the nightly export to the queue",
+          "updatedAt": "2026-11-27T13:00:00.000Z",
+          "createdAt": "2026-09-24T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/internal-developer-platform-docs"
+          },
+          "author": {
+            "login": "a-very-long-contributor-handle"
+          },
+          "comments": {
+            "totalCount": 3
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 654,
+          "title": "Fix the flaky retry test",
+          "updatedAt": "2026-11-25T19:00:00.000Z",
+          "createdAt": "2026-09-17T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "open-cartography/tilekit"
+          },
+          "author": {
+            "login": "ines-r"
+          },
+          "comments": {
+            "totalCount": 6
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 647,
+          "title": "Stop the sidebar jumping when the scrollbar appears on Windows",
+          "updatedAt": "2026-11-24T01:00:00.000Z",
+          "createdAt": "2026-09-10T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "dependabot[bot]"
+          },
+          "comments": {
+            "totalCount": 9
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 640,
+          "title": "Dark mode",
+          "updatedAt": "2026-11-22T07:00:00.000Z",
+          "createdAt": "2026-09-03T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/design-tokens"
+          },
+          "author": {
+            "login": "tobias-k"
+          },
+          "comments": {
+            "totalCount": 1
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 633,
+          "title": "Let admins merge duplicate customer records",
+          "updatedAt": "2026-11-20T13:00:00.000Z",
+          "createdAt": "2026-08-27T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "sakura-m"
+          },
+          "comments": {
+            "totalCount": 4
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 626,
+          "title": "Tidy the logger",
+          "updatedAt": "2026-11-18T19:00:00.000Z",
+          "createdAt": "2026-08-20T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "priya-n"
+          },
+          "comments": {
+            "totalCount": 7
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 619,
+          "title": "Show a friendlier message when the payment provider times out during checkout",
+          "updatedAt": "2026-11-17T01:00:00.000Z",
+          "createdAt": "2026-08-13T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/internal-developer-platform-docs"
+          },
+          "author": {
+            "login": "devon-w"
+          },
+          "comments": {
+            "totalCount": 10
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 612,
+          "title": "Upgrade to Node 24",
+          "updatedAt": "2026-11-15T07:00:00.000Z",
+          "createdAt": "2026-08-06T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "open-cartography/tilekit"
+          },
+          "author": {
+            "login": "a-very-long-contributor-handle"
+          },
+          "comments": {
+            "totalCount": 2
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "incoming": {
+      "issueCount": 16,
+      "nodes": [
+        {
+          "__typename": "PullRequest",
+          "number": 652,
+          "title": "Typo in README",
+          "updatedAt": "2026-12-18T13:00:00.000Z",
+          "createdAt": "2026-12-17T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/design-tokens"
+          },
+          "author": {
+            "login": "tobias-k"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 645,
+          "title": "Handle a timezone change while the booking form is open without losing what the customer typed",
+          "updatedAt": "2026-12-18T08:00:00.000Z",
+          "createdAt": "2026-12-17T00:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "REVIEW_REQUIRED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "sakura-m"
+          },
+          "comments": {
+            "totalCount": 2
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "FAILURE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 638,
+          "title": "Trim the Docker image",
+          "updatedAt": "2026-12-18T03:00:00.000Z",
+          "createdAt": "2026-12-16T09:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "APPROVED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "priya-n"
+          },
+          "comments": {
+            "totalCount": 4
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 631,
+          "title": "Move the nightly export to the queue",
+          "updatedAt": "2026-12-17T22:00:00.000Z",
+          "createdAt": "2026-12-15T18:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "CHANGES_REQUESTED",
+          "mergeable": "CONFLICTING",
+          "repository": {
+            "nameWithOwner": "northwind/internal-developer-platform-docs"
+          },
+          "author": {
+            "login": "devon-w"
+          },
+          "comments": {
+            "totalCount": 6
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 624,
+          "title": "Fix the flaky retry test",
+          "updatedAt": "2026-12-17T17:00:00.000Z",
+          "createdAt": "2026-12-15T03:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "open-cartography/tilekit"
+          },
+          "author": {
+            "login": "a-very-long-contributor-handle"
+          },
+          "comments": {
+            "totalCount": 8
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 617,
+          "title": "Stop the sidebar jumping when the scrollbar appears on Windows",
+          "updatedAt": "2026-12-17T12:00:00.000Z",
+          "createdAt": "2026-12-14T12:00:00.000Z",
+          "isDraft": true,
+          "reviewDecision": "REVIEW_REQUIRED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "ines-r"
+          },
+          "comments": {
+            "totalCount": 1
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "FAILURE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 610,
+          "title": "Dark mode",
+          "updatedAt": "2026-12-17T07:00:00.000Z",
+          "createdAt": "2026-12-13T21:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "APPROVED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/design-tokens"
+          },
+          "author": {
+            "login": "dependabot[bot]"
+          },
+          "comments": {
+            "totalCount": 3
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 603,
+          "title": "Let admins merge duplicate customer records",
+          "updatedAt": "2026-12-17T02:00:00.000Z",
+          "createdAt": "2026-12-13T06:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "CHANGES_REQUESTED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "tobias-k"
+          },
+          "comments": {
+            "totalCount": 5
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 596,
+          "title": "Tidy the logger",
+          "updatedAt": "2026-12-16T21:00:00.000Z",
+          "createdAt": "2026-12-12T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "sakura-m"
+          },
+          "comments": {
+            "totalCount": 7
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 589,
+          "title": "Show a friendlier message when the payment provider times out during checkout",
+          "updatedAt": "2026-12-01T16:00:00.000Z",
+          "createdAt": "2026-10-28T00:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "REVIEW_REQUIRED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/internal-developer-platform-docs"
+          },
+          "author": {
+            "login": "priya-n"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "FAILURE"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "custom_1": {
+      "issueCount": 8,
+      "nodes": [
+        {
+          "__typename": "Issue",
+          "number": 714,
+          "title": "Upgrade to Node 24",
+          "updatedAt": "2026-12-18T13:00:00.000Z",
+          "createdAt": "2026-12-17T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "a-very-long-contributor-handle"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 707,
+          "title": "Speed up cold starts by loading the route table lazily instead of at import time",
+          "updatedAt": "2026-12-18T10:00:00.000Z",
+          "createdAt": "2026-12-16T16:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/internal-developer-platform-docs"
+          },
+          "author": {
+            "login": "ines-r"
+          },
+          "comments": {
+            "totalCount": 3
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 700,
+          "title": "Typo in README",
+          "updatedAt": "2026-12-18T07:00:00.000Z",
+          "createdAt": "2026-12-16T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "open-cartography/tilekit"
+          },
+          "author": {
+            "login": "dependabot[bot]"
+          },
+          "comments": {
+            "totalCount": 6
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 693,
+          "title": "Handle a timezone change while the booking form is open without losing what the customer typed",
+          "updatedAt": "2026-12-18T04:00:00.000Z",
+          "createdAt": "2026-12-15T16:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "tobias-k"
+          },
+          "comments": {
+            "totalCount": 9
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 686,
+          "title": "Trim the Docker image",
+          "updatedAt": "2026-12-18T01:00:00.000Z",
+          "createdAt": "2026-12-15T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/design-tokens"
+          },
+          "author": {
+            "login": "sakura-m"
+          },
+          "comments": {
+            "totalCount": 1
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 679,
+          "title": "Move the nightly export to the queue",
+          "updatedAt": "2026-12-17T22:00:00.000Z",
+          "createdAt": "2026-12-14T16:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "priya-n"
+          },
+          "comments": {
+            "totalCount": 4
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 672,
+          "title": "Fix the flaky retry test",
+          "updatedAt": "2026-12-17T19:00:00.000Z",
+          "createdAt": "2026-12-14T04:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "devon-w"
+          },
+          "comments": {
+            "totalCount": 7
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "good first issue"
+              },
+              {
+                "name": "help wanted"
+              },
+              {
+                "name": "frontend"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 665,
+          "title": "Stop the sidebar jumping when the scrollbar appears on Windows",
+          "updatedAt": "2026-12-17T16:00:00.000Z",
+          "createdAt": "2026-12-13T16:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/internal-developer-platform-docs"
+          },
+          "author": {
+            "login": "a-very-long-contributor-handle"
+          },
+          "comments": {
+            "totalCount": 10
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "custom_2": {
+      "issueCount": 6,
+      "nodes": [
+        {
+          "__typename": "PullRequest",
+          "number": 683,
+          "title": "Stop the sidebar jumping when the scrollbar appears on Windows",
+          "updatedAt": "2026-12-18T13:00:00.000Z",
+          "createdAt": "2026-12-17T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "REVIEW_REQUIRED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "priya-n"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 676,
+          "title": "Dark mode",
+          "updatedAt": "2026-12-18T09:00:00.000Z",
+          "createdAt": "2026-12-17T03:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "APPROVED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "devon-w"
+          },
+          "comments": {
+            "totalCount": 2
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 669,
+          "title": "Let admins merge duplicate customer records",
+          "updatedAt": "2026-12-18T05:00:00.000Z",
+          "createdAt": "2026-12-16T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "CHANGES_REQUESTED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/internal-developer-platform-docs"
+          },
+          "author": {
+            "login": "a-very-long-contributor-handle"
+          },
+          "comments": {
+            "totalCount": 4
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "FAILURE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 662,
+          "title": "Tidy the logger",
+          "updatedAt": "2026-12-18T01:00:00.000Z",
+          "createdAt": "2026-12-16T03:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "CONFLICTING",
+          "repository": {
+            "nameWithOwner": "open-cartography/tilekit"
+          },
+          "author": {
+            "login": "ines-r"
+          },
+          "comments": {
+            "totalCount": 6
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "backend"
+              },
+              {
+                "name": "needs-triage"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "PENDING"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 655,
+          "title": "Show a friendlier message when the payment provider times out during checkout",
+          "updatedAt": "2026-12-17T21:00:00.000Z",
+          "createdAt": "2026-12-15T15:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "REVIEW_REQUIRED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "dependabot[bot]"
+          },
+          "comments": {
+            "totalCount": 8
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": null
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 648,
+          "title": "Upgrade to Node 24",
+          "updatedAt": "2026-12-17T17:00:00.000Z",
+          "createdAt": "2026-12-15T03:00:00.000Z",
+          "isDraft": true,
+          "reviewDecision": "APPROVED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/design-tokens"
+          },
+          "author": {
+            "login": "tobias-k"
+          },
+          "comments": {
+            "totalCount": 1
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

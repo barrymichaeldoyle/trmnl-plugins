@@ -1,0 +1,6 @@
+# Project marker required by the official linter. Use pnpm dev:github for previews.
+custom_fields:
+  github_token: github_pat_preview
+  reviews: all
+  mine: all
+  assigned: all

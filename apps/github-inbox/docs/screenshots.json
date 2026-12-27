@@ -1,0 +1,15 @@
+[
+  { "file": "full.png", "case": "inbox", "screen": "og-landscape-full" },
+  { "file": "full-busy-x.png", "case": "busy", "screen": "v2-landscape-full" },
+  { "file": "full-by-repository.png", "case": "busy-list", "screen": "og-landscape-full" },
+  { "file": "full-counts.png", "case": "counts", "screen": "og-landscape-full" },
+  { "file": "full-dark.png", "case": "quiet-dark", "screen": "og-landscape-full" },
+  { "file": "full-list.png", "case": "list", "screen": "og-landscape-full" },
+  { "file": "full-x.png", "case": "inbox", "screen": "v2-landscape-full" },
+  { "file": "full-clear.png", "case": "clear", "screen": "og-landscape-full" },
+  { "file": "full-portrait.png", "case": "inbox", "screen": "og-portrait-full" },
+  { "file": "half_horizontal.png", "case": "inbox", "screen": "og-landscape-half_horizontal" },
+  { "file": "half_vertical.png", "case": "inbox", "screen": "og-landscape-half_vertical" },
+  { "file": "quadrant.png", "case": "inbox", "screen": "og-landscape-quadrant" },
+  { "file": "token.png", "case": "auth", "screen": "og-landscape-full" }
+]

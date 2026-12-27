@@ -1,0 +1,38 @@
+{
+  "slug": "github-inbox",
+  "fixtures": {
+    "inbox": { "file": "fixtures/inbox.json", "time": "2026-12-18T14:00:00Z" },
+    "busy": { "file": "fixtures/busy.json", "time": "2026-12-18T14:00:00Z" },
+    "quiet": { "file": "fixtures/quiet.json", "time": "2026-12-18T14:00:00Z" },
+    "clear": { "file": "fixtures/clear.json", "time": "2026-12-18T14:00:00Z" },
+    "no-sections": { "file": "fixtures/no-sections.json", "time": "2026-12-18T14:00:00Z" },
+    "no-token": { "file": "fixtures/no-token.json", "time": "2026-12-18T14:00:00Z" },
+    "auth": { "file": "fixtures/error-auth.json", "time": "2026-12-18T14:00:00Z" },
+    "rate": { "file": "fixtures/error-rate.json", "time": "2026-12-18T14:00:00Z" },
+    "access": { "file": "fixtures/error-access.json", "time": "2026-12-18T14:00:00Z" }
+  },
+  "preview": {
+    "shell": "fixtures",
+    "fixture": "inbox",
+    "utc_offset": 7200,
+    "fields": {}
+  },
+  "review": {
+    "allow_line_clamp": true,
+    "min_font_size": { "quadrant": 12, "half_vertical": 12, "default": 16 },
+    "cases": [
+      { "id": "inbox", "name": "Working day · lead and list", "fixture": "inbox", "suites": ["responsive", "curated"], "expect": ["ASSIGNED", "Bookings made"], "expect_by_view": {} },
+      { "id": "busy", "name": "Every section, long lists", "fixture": "busy", "fields": { "mentions": "on", "issues": "on", "custom_1_title": "Good first issues", "custom_2_title": "Dependency updates" }, "suites": ["responsive", "curated"], "expect": [], "expect_by_view": {} },
+      { "id": "busy-list", "name": "List only · by repository · every detail", "fixture": "busy", "fields": { "layout": "list", "group_by": "repository", "details": "status,repo,owner,number,author,age,comments,labels", "highlight": "24" }, "suites": ["responsive", "curated"], "expect": [], "expect_by_view": {} },
+      { "id": "titles", "name": "Titles only · no grouping", "fixture": "busy", "fields": { "group_by": "none", "details": "none" }, "suites": ["responsive", "curated"], "expect": [], "expect_by_view": {} },
+      { "id": "list", "name": "List only · no lead", "fixture": "inbox", "fields": { "layout": "list", "highlight": "4" }, "suites": ["responsive", "curated"], "expect": ["Bookings made"], "expect_by_view": { "full": ["REVIEW REQUESTS"], "half_vertical": ["REVIEW REQUESTS"] } },
+      { "id": "quiet", "name": "One item", "fixture": "quiet", "suites": ["curated"], "expect": ["Cache tile"], "expect_by_view": {} },
+      { "id": "counts", "name": "Counts only", "fixture": "inbox", "fields": { "layout": "counts" }, "suites": ["responsive", "curated"], "expect": ["Assigned"], "expect_by_view": {} },
+      { "id": "counts-busy", "name": "Counts only · seven sections", "fixture": "busy", "fields": { "layout": "counts", "custom_1_title": "Good first issues", "custom_2_title": "Dependency updates" }, "suites": ["curated"], "expect": [], "expect_by_view": {} },
+      { "id": "quiet-dark", "name": "One item · dark", "fixture": "quiet", "fields": { "appearance": "dark" }, "suites": ["responsive", "curated"], "expect": ["Cache tile"], "expect_by_view": {} },
+      { "id": "clear", "name": "Nothing waiting", "fixture": "clear", "suites": ["curated"], "expect": ["Nothing is waiting for you on GitHub."], "expect_by_view": {} },
+      { "id": "auth", "name": "Sign-in rejected", "fixture": "auth", "suites": ["curated"], "expect": ["connect GitHub again, or replace the token."], "expect_by_view": {} },
+      { "id": "setup", "name": "Not connected yet", "fixture": "no-token", "suites": ["curated"], "expect": ["connect your GitHub account."], "expect_by_view": {} }
+    ]
+  }
+}

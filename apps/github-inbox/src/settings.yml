@@ -1,0 +1,329 @@
+---
+strategy: polling
+no_screen_padding: 'no'
+dark_mode: 'no'
+static_data: ''
+polling_verb: post
+framework_version: 3.4.0
+serverless_language: node
+refresh_interval_floor: '15'
+polling_url: "{% if github_token != blank or oauth_access_token != blank %}https://api.github.com/graphql{% endif %}"
+polling_headers: authorization=Bearer {% if github_token != blank %}{{ github_token }}{% else %}{{ oauth_access_token }}{% endif %}&content-type=application/json&user-agent=TRMNL-GitHub-Inbox
+polling_body: |-
+  {%- comment -%}
+    One GraphQL request: a search per section that is switched on. Each query
+    string is built here because the transform only runs after the poll.
+    A backslash and a newline come from url_decode, so the same text renders
+    in TRMNL's Liquid and in the local preview's.
+  {%- endcomment -%}
+  {%- assign bs = '%5C' | url_decode -%}
+  {%- assign nl = '%0A' | url_decode -%}
+  {%- assign dq = '"' -%}
+  {%- assign esc_bs = bs | append: bs -%}
+  {%- assign esc_dq = bs | append: dq -%}
+  {%- assign tab = '%09' | url_decode -%}
+  {%- comment -%}
+    Two lists in the same form: Repositories narrows every built-in section,
+    Projects to watch only the two that follow a project (open issues and
+    incoming pull requests). A list that only leaves things out still means
+    "mine, except these", so each remembers whether it named anything.
+  {%- endcomment -%}
+  {%- assign scope = '' -%}
+  {%- assign named = false -%}
+  {%- assign watch = '' -%}
+  {%- assign watched = false -%}
+  {%- assign listings = repositories | default: '' | append: nl | append: projects | append: nl | append: 'end' | split: nl -%}
+  {%- for listing in listings limit: 2 -%}
+    {%- assign built = '' -%}
+    {%- assign any = false -%}
+    {%- assign entries = listing | remove: 'https://github.com/' | remove: 'http://github.com/' | remove: dq | remove: bs | replace: ',', ' ' | replace: tab, ' ' | split: ' ' -%}
+    {%- for entry in entries -%}
+      {%- assign name = entry | strip -%}
+      {%- assign sign = '' -%}
+      {%- assign lead = name | slice: 0 -%}
+      {%- if lead == '-' or lead == '!' -%}{%- assign sign = '-' -%}{%- assign name = name | slice: 1, 200 -%}{%- endif -%}
+      {%- if name == '@me' -%}
+        {%- if sign == '' -%}{%- assign any = true -%}{%- endif -%}
+        {%- assign built = built | append: ' ' | append: sign | append: 'user:@me' -%}
+        {%- continue -%}
+      {%- endif -%}
+      {%- assign name = name | remove_first: '@' -%}
+      {%- assign parts = name | split: '/' -%}
+      {%- if parts[0] == blank -%}{%- continue -%}{%- endif -%}
+      {%- if sign == '' -%}{%- assign any = true -%}{%- endif -%}
+      {%- if parts.size > 1 and parts[1] != '*' and parts[1] != '' -%}
+        {%- assign built = built | append: ' ' | append: sign | append: 'repo:' | append: parts[0] | append: '/' | append: parts[1] -%}
+      {%- else -%}
+        {%- assign built = built | append: ' ' | append: sign | append: 'user:' | append: parts[0] -%}
+      {%- endif -%}
+    {%- endfor -%}
+    {%- if forloop.first -%}{%- assign scope = built -%}{%- assign named = any -%}{%- else -%}{%- assign watch = built -%}{%- assign watched = any -%}{%- endif -%}
+  {%- endfor -%}
+  {%- if watch == '' -%}{%- assign watch = scope -%}{%- assign watched = named -%}{%- endif -%}
+  {%- assign order = sort | default: 'updated-desc' | prepend: ' sort:' -%}
+  {%- assign common = scope | append: ' archived:false' -%}
+  {%- assign extra = filters | default: '' | strip -%}
+  {%- assign followed = watch | append: ' archived:false' -%}
+  {%- if watched == false -%}{%- assign followed = followed | prepend: ' user:@me' -%}{%- endif -%}
+  {%- if extra != '' -%}{%- assign common = common | append: ' ' | append: extra -%}{%- assign followed = followed | append: ' ' | append: extra -%}{%- endif -%}
+  {%- assign draft = '' -%}
+  {%- if drafts == 'hide' -%}{%- assign draft = ' draft:false' -%}{%- endif -%}
+  {%- assign q_reviews = '' -%}
+  {%- assign q_mine = '' -%}
+  {%- assign q_assigned = '' -%}
+  {%- assign q_mentions = '' -%}
+  {%- assign q_issues = '' -%}
+  {%- assign q_incoming = '' -%}
+  {%- assign q_custom_1 = custom_1_query | default: '' | strip -%}
+  {%- assign q_custom_2 = custom_2_query | default: '' | strip -%}
+  {%- assign choice = reviews | default: 'all' -%}
+  {%- if choice == 'direct' -%}{%- assign q_reviews = 'is:pr is:open user-review-requested:@me' | append: draft | append: common | append: order -%}
+  {%- elsif choice != 'off' -%}{%- assign q_reviews = 'is:pr is:open review-requested:@me' | append: draft | append: common | append: order -%}{%- endif -%}
+  {%- assign choice = mine | default: 'all' -%}
+  {%- if choice != 'off' -%}{%- assign q_mine = 'is:pr is:open author:@me' | append: draft | append: common | append: order -%}{%- endif -%}
+  {%- assign choice = assigned | default: 'all' -%}
+  {%- if choice == 'issues' -%}{%- assign q_assigned = 'is:issue is:open assignee:@me' | append: common | append: order -%}
+  {%- elsif choice == 'prs' -%}{%- assign q_assigned = 'is:pr is:open assignee:@me' | append: draft | append: common | append: order -%}
+  {%- elsif choice != 'off' -%}{%- assign q_assigned = 'is:open assignee:@me' | append: common | append: order -%}{%- endif -%}
+  {%- assign choice = mentions | default: 'off' -%}
+  {%- if choice == 'on' -%}{%- assign q_mentions = 'is:open mentions:@me' | append: common | append: order -%}{%- endif -%}
+  {%- comment -%}The two sections that follow a project: its open issues, and other people's pull requests (your own have their section).{%- endcomment -%}
+  {%- assign choice = issues | default: 'on' -%}
+  {%- if choice == 'on' -%}{%- assign q_issues = 'is:issue is:open' | append: followed | append: order -%}{%- endif -%}
+  {%- assign choice = incoming | default: 'on' -%}
+  {%- if choice == 'on' -%}{%- assign q_incoming = 'is:pr is:open -author:@me' | append: draft | append: followed | append: order -%}{%- endif -%}
+  {%- comment -%}Custom searches run as written; only a missing sort order is added.{%- endcomment -%}
+  {%- if q_custom_1 != '' -%}{%- unless q_custom_1 contains 'sort:' -%}{%- assign q_custom_1 = q_custom_1 | append: order -%}{%- endunless -%}{%- endif -%}
+  {%- if q_custom_2 != '' -%}{%- unless q_custom_2 contains 'sort:' -%}{%- assign q_custom_2 = q_custom_2 | append: order -%}{%- endunless -%}{%- endif -%}
+  {%- assign names = 'reviews,mine,assigned,mentions,issues,incoming,custom_1,custom_2' | split: ',' -%}
+  {%- assign queries = q_reviews | append: nl | append: q_mine | append: nl | append: q_assigned | append: nl | append: q_mentions | append: nl | append: q_issues | append: nl | append: q_incoming | append: nl | append: q_custom_1 | append: nl | append: q_custom_2 | append: nl | append: 'end' | split: nl -%}
+  {%- assign declared = '' -%}
+  {%- assign fields = '' -%}
+  {%- assign values = '' -%}
+  {%- for name in names -%}
+    {%- assign text = queries[forloop.index0] | replace: tab, ' ' | strip -%}
+    {%- if text == '' -%}{%- continue -%}{%- endif -%}
+    {%- comment -%}
+      GitHub answers a signed-in app with nothing unless a search names issues
+      or pull requests, so a search that names neither is sent as two, and the
+      transform joins <name> and <name>_prs.
+    {%- endcomment -%}
+    {%- assign padded = text | prepend: ' ' | append: ' ' -%}
+    {%- assign typed = false -%}
+    {%- if padded contains ' is:pr ' or padded contains ' is:issue ' or padded contains ' is:pull-request ' or padded contains ' type:pr ' or padded contains ' type:issue ' or padded contains ' type:pull-request ' -%}{%- assign typed = true -%}{%- endif -%}
+    {%- comment -%}
+      Escaped for JSON by splitting and joining: a replacement text holding
+      backslashes is read differently by TRMNL's Liquid and the local one. The
+      space keeps a closing quote from being dropped by the split.
+    {%- endcomment -%}
+    {%- assign text = text | replace: tab, ' ' | append: ' ' | split: bs | join: esc_bs | split: dq | join: esc_dq | rstrip -%}
+    {%- assign halves = name | split: ',' -%}
+    {%- unless typed -%}{%- assign halves = name | append: ',' | append: name | append: '_prs' | split: ',' -%}{%- endunless -%}
+    {%- for alias in halves -%}
+      {%- assign sent = text -%}
+      {%- unless typed -%}
+        {%- if forloop.first -%}{%- assign sent = text | append: ' is:issue' -%}{%- else -%}{%- assign sent = text | append: ' is:pr' -%}{%- endif -%}
+      {%- endunless -%}
+      {%- assign declared = declared | append: ',$' | append: alias | append: ':String!' -%}
+      {%- assign fields = fields | append: ' ' | append: alias | append: ':search(query:$' | append: alias | append: ',type:ISSUE,first:$n){...list}' -%}
+      {%- assign values = values | append: ',"' | append: alias | append: '":"' | append: sent | append: '"' -%}
+    {%- endfor -%}
+  {%- endfor -%}
+  {"query":"query($n:Int!{{ declared }}){viewer{login} rateLimit{remaining resetAt}{{ fields }}} fragment list on SearchResultItemConnection{issueCount nodes{__typename ... on PullRequest{number title updatedAt createdAt isDraft reviewDecision mergeable repository{nameWithOwner} author{__typename login} comments{totalCount} labels(first:3){nodes{name}} commits(last:1){nodes{commit{statusCheckRollup{state}}}}} ... on Issue{number title updatedAt createdAt repository{nameWithOwner} author{__typename login} comments{totalCount} labels(first:3){nodes{name}}}}}","variables":{"n":20{{ values }}}}
+id: 586571
+oauth_enabled: 'true'
+oauth_pkce_enabled: 'no'
+oauth_authorize_url: https://github.com/login/oauth/authorize
+oauth_token_url: https://github.com/login/oauth/access_token
+oauth_scopes: offline_access
+custom_fields:
+- keyname: repositories
+  field_type: string
+  name: Repositories
+  optional: true
+  description: Limit the built-in sections to these repositories or owners, separated by commas. Use owner/repo for one repository and an owner or organisation name for all of theirs; a leading minus leaves one out. Leave empty to see what is assigned to you, yours or awaiting your review anywhere on GitHub. Custom searches are not limited.
+  placeholder: octocat/hello-world, my-org, -my-org/archive
+- keyname: projects
+  field_type: string
+  name: Projects to watch
+  optional: true
+  description: Repositories or owners whose open issues and incoming pull requests you want to follow, written the same way. This does not narrow the other sections. Leave empty to use the repositories above, or your own repositories when that is empty too.
+  placeholder: my-org/website, my-org/api
+- keyname: priority
+  field_type: select
+  name: What matters most
+  description: Decides the order of these three sections and which item leads the screen; the most recently updated comes first unless you change the order below. Your own pull requests only lead when they need you (changes requested, failing checks, conflicts or an approval).
+  options:
+  - Assigned to you, then your pull requests, then review requests: assigned
+  - Review requests, then your pull requests, then assigned to you: reviews
+  - Your pull requests, then assigned to you, then review requests: mine
+  default: assigned
+- keyname: reviews
+  field_type: select
+  name: Review requests
+  description: Open pull requests waiting for your review.
+  options:
+  - You and your teams: all
+  - Only requests to you directly: direct
+  - 'Off': 'off'
+  default: all
+- keyname: mine
+  field_type: select
+  name: Your pull requests
+  description: Open pull requests you wrote. "Needing action" keeps those with changes requested, failing checks, conflicts or an approval.
+  options:
+  - All of them: all
+  - Only those needing action: attention
+  - 'Off': 'off'
+  default: all
+- keyname: assigned
+  field_type: select
+  name: Assigned to you
+  options:
+  - Issues and pull requests: all
+  - Issues only: issues
+  - Pull requests only: prs
+  - 'Off': 'off'
+  default: all
+- keyname: mentions
+  field_type: select
+  name: Mentions
+  description: Open issues and pull requests that mention you.
+  options:
+  - 'Off': 'off'
+  - 'On': 'on'
+  default: 'off'
+- keyname: issues
+  field_type: select
+  name: Open issues
+  description: Every open issue in the projects you watch. One that somebody else opened counts as news and can lead the screen.
+  options:
+  - 'On': 'on'
+  - 'Off': 'off'
+  default: 'on'
+- keyname: incoming
+  field_type: select
+  name: Incoming pull requests
+  description: Open pull requests from other people in the projects you watch.
+  options:
+  - 'On': 'on'
+  - 'Off': 'off'
+  default: 'on'
+- keyname: custom_1_title
+  field_type: string
+  name: Custom section title
+  optional: true
+  placeholder: Good first issues
+- keyname: custom_1_query
+  field_type: string
+  name: Custom section search
+  optional: true
+  description: Any <a href="https://docs.github.com/en/search-github/searching-on-github/searching-issues-and-pull-requests">GitHub issue and pull request search</a>, run as you write it (the order above is added if you give none). @me stands for you. Leave empty for no custom section.
+  placeholder: is:issue is:open label:"good first issue" repo:octocat/hello-world
+- keyname: custom_2_title
+  field_type: string
+  name: Second custom section title
+  optional: true
+  placeholder: Dependency updates
+- keyname: custom_2_query
+  field_type: string
+  name: Second custom section search
+  optional: true
+  placeholder: is:pr is:open author:app/dependabot user:@me
+- keyname: filters
+  field_type: string
+  name: Extra filters
+  optional: true
+  description: Search qualifiers added to every built-in section, such as leaving out bots or a label.
+  placeholder: -author:app/dependabot -label:wontfix
+- keyname: drafts
+  field_type: select
+  name: Draft pull requests
+  options:
+  - Show: show
+  - Hide: hide
+  default: show
+- keyname: sort
+  field_type: select
+  name: Order
+  options:
+  - Recently updated first: updated-desc
+  - Newest first: created-desc
+  - Oldest first: created-asc
+  - Most discussed first: comments-desc
+  default: updated-desc
+- keyname: layout
+  field_type: select
+  name: Layout
+  description: The lead is the one item that most needs you, drawn large above the list. Counts show one number per section instead.
+  options:
+  - Lead and list: both
+  - List only: list
+  - Counts only: counts
+  default: both
+- keyname: group_by
+  field_type: select
+  name: Group the list by
+  options:
+  - Section: section
+  - Repository: repository
+  - No grouping: none
+  default: section
+- keyname: details
+  field_type: select
+  multiple: true
+  optional: true
+  name: Details on each row
+  description: Leave empty for status, repository and age. Author, comment count and labels add a second line, which fits fewer rows. Choose "Titles only" for the title alone.
+  options:
+  - Status (changes requested, checks failing, approved, draft): status
+  - Repository: repo
+  - Repository owner: owner
+  - Number: number
+  - Author: author
+  - Age: age
+  - Comment count: comments
+  - Labels: labels
+  - Titles only: none
+- keyname: max_items
+  field_type: number
+  name: Items per group
+  optional: true
+  description: The most items to list in one group, or in the whole list when it is not grouped. Leave empty to fill the screen and share it between groups automatically. A group never lists more than 12.
+  min: 1
+  max: 40
+  placeholder: 5
+- keyname: highlight
+  field_type: select
+  name: Mark recent activity
+  description: Items updated within this time have their age printed in reverse.
+  options:
+  - Last 24 hours: '24'
+  - Last 4 hours: '4'
+  - Last hour: '1'
+  - 'Off': 'off'
+  default: '24'
+- keyname: github_token
+  field_type: password
+  name: Personal access token (optional)
+  optional: true
+  description: Leave empty if the GitHub connection above shows everything you expect. The connection reads public repositories, and private ones only where the GitHub Inbox app is installed, so private repositories that belong to another person or an organisation stay hidden until their owner installs the app. A token gets around that. A classic token with the repo scope reads everything you can see on GitHub. A <a href="https://github.com/settings/personal-access-tokens/new">fine-grained token</a> covers one owner's repositories and needs read-only access to Pull requests, Issues, Metadata and, for check results, Commit statuses. A token here is used in place of the GitHub connection.
+  placeholder: github_pat_...
+- keyname: appearance
+  field_type: select
+  name: Appearance
+  description: Dark shows light text on a black screen.
+  options:
+  - Light: light
+  - Dark: dark
+  default: light
+- keyname: about
+  field_type: author_bio
+  name: About GitHub Inbox
+  description: 'An independent TRMNL recipe that shows what is waiting for you on GitHub. Sign in with GitHub and it reads your pull requests and issues, read-only, straight from GitHub to TRMNL. Nothing is sent anywhere else. Private repositories that belong to someone else appear once their owner installs the GitHub Inbox app, or when you add a personal access token in the settings. Not affiliated with or endorsed by GitHub.<br><br>GitHub Inbox answers one question from across the room: is anything waiting for me? Say what matters most to you and pick the sections you care about: pull requests waiting for your review, your own pull requests with their review and check status, issues and pull requests assigned to you, pull requests other people open in your repositories, mentions, open issues, and up to two sections driven by any GitHub search you write. Limit everything to the repositories and organisations you choose, or leave it open to all of GitHub.<br><br>Show a count per section, a list, or both. Group the list by section or repository, choose what appears under each title, set the order, hide drafts, filter out bots, and mark recent activity. Full-screen and all three mashup layouts are included, in light or dark.'
+  category: programming,productivity
+  github_url: https://github.com/barrymichaeldoyle/trmnl-plugins
+  learn_more_url: https://github.com/barrymichaeldoyle/trmnl-plugins/tree/main/apps/github-inbox
+name: GitHub Inbox
+description: What is waiting for you on GitHub
+refresh_interval: 15

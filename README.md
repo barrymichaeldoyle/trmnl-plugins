@@ -7,6 +7,7 @@ A pnpm monorepo for independent [TRMNL](https://trmnl.com) plugins and the tools
 | [Daily Bread: Bible Verses](apps/bible-verses/README.md) | Daily Scripture in English, French and Spanish, with nine practical themes | Published public recipe |
 | [AdMob Earnings](apps/admob-earnings/README.md) | Today, yesterday, month-to-date and last-month AdMob earnings with comparisons, via Google sign-in | Built and tested offline; awaiting Google OAuth credentials ([plan and status](docs/admob-earnings.md)) |
 | [Obsidian Screens](apps/obsidian/README.md) | Daily-note tasks, due tasks, a Dataview query, a resurfaced note, writing stats or a pinned note, pushed by an Obsidian plugin | Running end to end with a demo vault: Obsidian pushes all six screens to a TRMNL ([plan and status](docs/obsidian-screens.md)) |
+| [GitHub Inbox](apps/github-inbox/README.md) | The one thing on GitHub that most needs you, printed large, above a status board of review requests, your pull requests, assignments, mentions and custom searches, with a setting for nearly everything, via GitHub sign-in | Built and tested offline; private plugin on TRMNL with GitHub sign-in working, not yet published ([status and decisions](docs/github-inbox.md)) |
 
 The Formula 1 News plugin remains in the Grand Prix Picks monorepo. Add a link here when its public repository or recipe URL is ready. Future apps share the tooling without moving existing projects. AdMob Earnings is the first polling and OAuth recipe; [docs/admob-earnings.md](docs/admob-earnings.md) records its plan, status and the steps that need credentials.
 
@@ -23,7 +24,7 @@ bundle install
 pnpm dev
 ```
 
-`pnpm dev` previews Daily Bread; `pnpm dev:admob` previews AdMob Earnings from recorded responses; `pnpm dev:obsidian` previews Obsidian Screens from its fixtures. Open [the local preview](http://127.0.0.1:4567). For Daily Bread, choose a language, one or several themes, rotation, layout, and simulated time. **Next interval** advances to the next rotation boundary. The first preview caches TRMNL's official CSS, JavaScript, and fonts locally; an internet connection is needed for that initial download. The plugin itself has no external data dependency.
+`pnpm dev` previews Daily Bread; `pnpm dev:admob` previews AdMob Earnings from recorded responses; `pnpm dev:obsidian` previews Obsidian Screens from its fixtures. `pnpm dev:github` previews GitHub Inbox from its synthetic fixtures. Open [the local preview](http://127.0.0.1:4567). For Daily Bread, choose a language, one or several themes, rotation, layout, and simulated time. **Next interval** advances to the next rotation boundary. The first preview caches TRMNL's official CSS, JavaScript, and fonts locally; an internet connection is needed for that initial download. The plugin itself has no external data dependency.
 
 ```sh
 pnpm check
@@ -55,6 +56,11 @@ apps/
     src/              Polling and OAuth settings, transform, Liquid templates
     scripts/          Fixture generator and live report recorder
     test/             Transform maths, request rendering, views and export
+  github-inbox/
+    fixtures/         Synthetic GitHub search responses for previews and tests
+    src/              Polling settings, transform, Liquid templates
+    scripts/          Fixture generator, live request recorder, row measurement
+    test/             Request rendering, transform, views and export
   obsidian/
     obsidian-plugin/  The TRMNL Screens Obsidian plugin: collectors and runtime
     demo-vault/       A small vault for trying the plugin; fixtures come from it
@@ -73,7 +79,7 @@ Each plugin owns its content and settings. Shared tooling supports static, polli
 
 Create an `apps/<name>` workspace with `plugin.config.json` and `src/{settings.yml,shared.liquid,full.liquid,half_horizontal.liquid,half_vertical.liquid,quadrant.liquid}`. A static recipe names its JSON `data` file in the config; a polling recipe names recorded API responses under `fixtures`, each with the time it was polled, and a webhook recipe names recorded pushes the same way, and sets `"preview": { "shell": "fixtures" }` for the generic preview page. Declare review cases under `review.cases` (see the [review board guide](docs/review-board.md)). Use the same `@trmnl/plugin-tools` workspace dependency and scripts as the existing apps. Builds inline shared Liquid into each view and create TRMNL's flat ZIP format.
 
-Root `check`, `lint`, `test` and `build` cover every app. App-specific commands (`dev:admob`, `review:admob`, `dev:obsidian`, `review:obsidian`) sit beside Daily Bread's defaults.
+Root `check`, `lint`, `test` and `build` cover every app. App-specific commands (`dev:admob`, `review:admob`, `dev:obsidian`, `review:obsidian`, `dev:github`, `review:github`) sit beside Daily Bread's defaults.
 
 ## Agent guidance
 

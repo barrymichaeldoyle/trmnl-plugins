@@ -23,6 +23,15 @@ importers:
         specifier: workspace:*
         version: link:../../packages/plugin-tools
 
+  apps/github-inbox:
+    devDependencies:
+      '@trmnl/plugin-tools':
+        specifier: workspace:*
+        version: link:../../packages/plugin-tools
+      yaml:
+        specifier: ^2.8.1
+        version: 2.9.1
+
   apps/obsidian:
     devDependencies:
       '@trmnl/plugin-tools':
