@@ -6,6 +6,7 @@
 //
 //   pnpm --filter @trmnl/github-inbox audit
 //   pnpm --filter @trmnl/github-inbox audit devices=og_png,v2 views=full cases=busy shots=yes
+//   pnpm --filter @trmnl/github-inbox audit devices=frame palettes=color-6a ink=yes shots=yes
 //
 // scripts/devices.json is one entry per distinct shape from
 // https://trmnl.com/api/models (width and height in CSS px, with the size and
@@ -28,7 +29,9 @@ const chosen = (name, all, id = entry => entry) => all.filter(entry => !args[nam
 const devices = chosen('devices', JSON.parse(fs.readFileSync(new URL('./devices.json', import.meta.url), 'utf8')), device => device.id);
 const cases = chosen('cases', plugin.config.review.cases, entry => entry.id);
 const views = chosen('views', ['full', 'half_horizontal', 'half_vertical', 'quadrant']);
-const jobs = devices.flatMap(device => [false, true].flatMap(portrait => views.flatMap(view => cases.map(entry => ({ device, portrait, view, entry })))));
+// Colour palettes, as the class TRMNL adds to the screen: palettes=color-6a,color-3bwr. ink=yes draws them in the framework's likeness of real e-ink. dark=yes puts the device itself in dark mode.
+const palettes = args.palettes ? args.palettes.split(',') : [''];
+const jobs = palettes.flatMap(palette => devices.flatMap(device => [false, true].flatMap(portrait => views.flatMap(view => cases.map(entry => ({ palette, device, portrait, view, entry }))))));
 const total = jobs.length;
 const app = createPreviewServer(root);
 await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
@@ -67,14 +70,14 @@ const inspect = () => {
 
 async function worker() {
   for (let job = jobs.shift(); job; job = jobs.shift()) {
-    const { device, portrait, view, entry } = job;
-    const id = `${device.id}-${portrait ? 'portrait' : 'landscape'}-${view}-${entry.id}`;
+    const { palette, device, portrait, view, entry } = job;
+    const id = `${palette ? `${palette}-` : ''}${device.id}-${portrait ? 'portrait' : 'landscape'}-${view}-${entry.id}`;
     const width = portrait ? device.height : device.width;
     const height = portrait ? device.width : device.height;
     const options = { data: plugin.fixtures[entry.fixture], fields: entry.fields ?? {}, model: device.size === 'lg' ? 'v2' : 'og', portrait, ...previewTiming(plugin, entry.fixture) };
     // The preview shell knows two models; any other screen is described the
     // way TRMNL does it, with classes and the framework's size variables.
-    const classes = `screen screen--${device.id} screen--${device.size} screen--density-${device.density} screen--${Math.min(device.bit_depth, 4)}bit${portrait ? ' screen--portrait' : ''}`;
+    const classes = `screen screen--${device.id} screen--${device.size} screen--density-${device.density} screen--${Math.min(device.bit_depth, 4)}bit${portrait ? ' screen--portrait' : ''}${palette ? ` screen--${palette}` : ''}${palette && args.ink === 'yes' ? ' screen--preview-colors' : ''}${args.dark === 'yes' ? ' screen--dark-mode' : ''}`;
     const variables = `--screen-w-original:${device.width}px;--screen-h-original:${device.height}px;--screen-w:${width}px;--screen-h:${height}px;--pixel-ratio:${device.pixel_ratio};--dither-pixel-ratio:${device.density === '2x' ? 2 : 1};--device-ui-scale:${device.ui_scale};--gap-scale:${device.gap_scale}`;
     const html = screenHtml(await renderView(plugin, view, options), view, plugin.settings.framework_version, true, options)
       .replace(/<div class="screen [^"]*">/, `<div class="${classes}">`)
@@ -87,6 +90,7 @@ async function worker() {
       await page.waitForFunction(() => window.TRMNL_PLUGINS_READY === true, null, { timeout: 15000 });
       await page.waitForTimeout(250);
       const found = await page.evaluate(inspect);
+      if (!found.error) found.error = await page.evaluate(() => document.querySelector('[data-paint-error]')?.getAttribute('data-paint-error') ?? null);
       const failed = Boolean(found.cut.length || found.lead_cut || found.bare_headings || found.bar_cut || found.error);
       results.push({ id, device: device.id, width, height, portrait, view, case: entry.id, tiny: Math.max(width, height) < 600, failed, ...found });
       if (args.shots === 'yes') await page.screenshot({ path: `${out}/${id}.png` });

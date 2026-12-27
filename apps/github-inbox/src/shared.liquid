@@ -25,7 +25,7 @@
     {%- assign message_text = 'GitHub no longer accepts this sign-in. Open this plugin’s settings and connect GitHub again, or replace the token.' -%}
   {%- when 'access' -%}
     {%- assign message_title = 'GitHub refused access' -%}
-    {%- assign message_text = 'This sign-in cannot read pull requests and issues. Install the GitHub Inbox app on the account or organisation that owns them.' -%}
+    {%- assign message_text = 'This sign-in cannot read pull requests and issues. Install the GitHub Inbox app on the account or organisation that owns them, or check the scopes of your token.' -%}
   {%- when 'rate' -%}
     {%- assign message_title = 'GitHub rate limit reached' -%}
     {%- assign message_text = 'GitHub is limiting requests for this account. The inbox will return within the hour.' -%}
@@ -166,6 +166,127 @@
   function lowest(elements) {
     return elements.reduce(function (bottom, element) { return drawn(element) ? Math.max(bottom, element.getBoundingClientRect().bottom) : bottom; }, 0);
   }
+  // Colour. Where the screen prints colour, solid black gives way to the
+  // framework's own hues, before anything is measured. The tones carry one
+  // meaning each (see TONES in the transform); a screen with fewer inks keeps
+  // the ones it has, so red still only says broken wherever there is a second
+  // colour to spare. Monochrome screens, and screens given a TRMNL theme of
+  // their own, are left as they are.
+  var INKS = {
+    'color-3bwr': { red: 'red', bands: false },
+    'color-3bwy': { red: 'yellow', blue: 'yellow', green: 'yellow', yellow: 'yellow', bands: false },
+    'color-4bwry': { red: 'red', blue: 'yellow', green: 'yellow', yellow: 'yellow', bands: false },
+    'color-6a': { red: 'red', blue: 'blue', green: 'green', yellow: 'yellow', bands: true },
+    'color-7a': { red: 'red', blue: 'blue', green: 'green', yellow: 'yellow', bands: true },
+    'color-full': { red: 'red-30', blue: 'blue-30', green: 'green-25', yellow: 'yellow-40', bands: true }
+  };
+  // Black type reads on yellow and on a panel's plain green; everything else takes white.
+  function light(ink) { return /^yellow/.test(ink) || ink === 'green'; }
+  // A drawing carries its colours inside it, so it is drawn again in others.
+  function redraw(image, swaps) {
+    var mark = ';base64,';
+    var source = image.getAttribute('src') || '';
+    var at = source.indexOf(mark);
+    if (at < 0) return;
+    var svg = atob(source.slice(at + mark.length)).replace(/"(black|white)"/g, function (whole, name) { return swaps[name] ? '"' + swaps[name] + '"' : whole; });
+    image.setAttribute('src', source.slice(0, at + mark.length) + btoa(svg));
+  }
+  // Dark mode and the inverse class each turn the canvas around, so both together make it light again.
+  function darkCanvas(element) {
+    var screen = element.closest('.screen');
+    return Boolean(screen && screen.classList.contains('screen--dark-mode')) !== Boolean(element.closest('.inverse'));
+  }
+  // The icons were drawn for the plugin's own Appearance setting. A device in
+  // dark mode turns everything else around, so they are turned with it.
+  function matchIcons(layout) {
+    [layout, layout.nextElementSibling].forEach(function (part) {
+      if (!part || part.hasAttribute('data-inked')) return;
+      part.setAttribute('data-inked', 'true');
+      if (darkCanvas(part) === (part.getAttribute('data-appearance') === 'dark')) return;
+      (part.querySelectorAll ? list(part.querySelectorAll('img')) : []).forEach(function (image) { redraw(image, { black: 'white', white: 'black' }); });
+    });
+  }
+  function paint(layout) {
+    var screen = layout.closest('.screen');
+    if (!screen || layout.hasAttribute('data-painted') || /screen--theme-/.test(screen.className)) return;
+    var name = Object.keys(INKS).filter(function (key) { return screen.classList.contains('screen--' + key); })[0];
+    if (!name) return;
+    layout.setAttribute('data-painted', name);
+    var inks = INKS[name];
+    // Where the canvas is dark the framework turns black and white around; ink on a hue stays the same.
+    var dark = darkCanvas(layout);
+    // The framework mirrors its lightness steps there too (10 to 75), so a step is mirrored back.
+    function shade(ink, turned) { return turned ? ink.replace(/-(\d+)$/, function (whole, step) { return '-' + (85 - step); }) : ink; }
+    var black = dark ? 'white' : 'black', white = dark ? 'black' : 'white';
+    function recolour(image, onInk, onPaper) { var swaps = {}; swaps[black] = onInk; swaps[white] = onPaper; redraw(image, swaps); }
+    function text(ink) { return light(ink) !== dark ? 'text--black' : 'text--white'; }
+    function swap(element, out, into) {
+      out.forEach(function (token) { element.classList.remove(token); });
+      into.forEach(function (token) { element.classList.add(token); });
+    }
+    function hex(ink) {
+      var probe = document.createElement('span');
+      probe.className = 'bg--' + shade(ink, dark);
+      layout.appendChild(probe);
+      var found = getComputedStyle(probe).backgroundColor;
+      layout.removeChild(probe);
+      return found;
+    }
+    list(layout.querySelectorAll('[data-tone]')).forEach(function (element) {
+      var ink = inks[element.getAttribute('data-tone')];
+      if (element.hasAttribute('data-lead')) {
+        if (element.hasAttribute('data-quiet')) return;
+        if (!ink) {
+          // Black, white and red: a red panel says broken, so any other lead keeps its black one and a red word.
+          list(element.querySelectorAll('[data-kicker]')).forEach(function (kicker) {
+            swap(kicker, ['label--inverted'], ['bg--red', darkCanvas(kicker) ? 'text--black' : 'text--white', 'px--1', 'rounded--xsmall']);
+          });
+          return;
+        }
+        // The panel's own words follow the framework's reversed or plain type, whichever reads on this hue.
+        swap(element, ['inverse', 'bg--canvas', 'outline'], []);
+        // Under an inverse mashup view the type cannot be turned back as a whole.
+        var scoped = Boolean(element.parentElement.closest('.inverse'));
+        var turn = light(ink) === dark && !scoped;
+        if (turn) element.classList.add('inverse');
+        element.classList.add('bg--' + shade(ink, turn !== dark));
+        // Inside a dark mashup view the type is reversed already and cannot be turned back as a whole, so each line is.
+        if (scoped && light(ink) === dark) list(element.querySelectorAll('.label:not(.label--inverted), .title, .value')).forEach(function (line) {
+          line.classList.add(text(ink));
+          if (line.hasAttribute('data-small')) line.setAttribute('data-small', line.getAttribute('data-small') + ' ' + text(ink));
+        });
+        var fore = light(ink) ? 'black' : 'white';
+        list(element.querySelectorAll('[data-mark]')).forEach(function (image) { redraw(image, { black: fore, white: fore }); });
+      } else if (element.hasAttribute('data-group-header')) {
+        if (inks.bands && ink) swap(element, ['bg--black', 'text--white'], ['bg--' + shade(ink, dark), text(ink)]);
+      } else if (element.hasAttribute('data-figure')) {
+        // Yellow figures would not read on white paper.
+        if (inks.bands && ink && !/^yellow/.test(ink)) element.classList.add('text--' + shade(ink, dark));
+      }
+    });
+    // Broken states turn red, an approval green and a review wanted yellow.
+    list(layout.querySelectorAll('[data-state]')).forEach(function (chip) {
+      var state = parseInt(chip.getAttribute('data-state'), 10);
+      var ink = inks[state < 3 ? 'red' : state === 3 ? 'green' : 'yellow'];
+      if (state >= 3 && !inks.bands) return;
+      swap(chip, ['bg--black'], ['bg--' + shade(ink, dark)]);
+      if (state < 3) {
+        var word = chip.querySelector('.text--white');
+        if (word) swap(word, ['text--white'], [text(ink)]);
+        var front = light(ink) ? 'black' : 'white';
+        list(chip.querySelectorAll('img')).forEach(function (image) { if (state === 2) recolour(image, front, hex(ink)); else recolour(image, hex(ink), front); });
+      } else {
+        // The whole tile, not only its edge.
+        list(chip.querySelectorAll('.bg--white')).forEach(function (inner) { swap(inner, ['bg--white'], ['bg--' + shade(ink, dark)]); });
+        list(chip.querySelectorAll('.label')).forEach(function (word) { word.classList.add(text(ink)); });
+        list(chip.querySelectorAll('img')).forEach(function (image) {
+          if (state === 3) recolour(image, hex(ink), light(ink) ? 'black' : 'white');
+          else recolour(image, 'black', 'white');
+        });
+      }
+    });
+    if (inks.bands) list(layout.querySelectorAll('[data-clear]')).forEach(function (image) { recolour(image, hex(inks.green), white); });
+  }
   // Big screens. TRMNL Frame draws 2560 by 1440 px at the type sizes of an
   // 800 by 480 screen, which would leave the view small in a corner. Where a
   // screen is that much larger than its type, every size in the view moves up
@@ -189,7 +310,7 @@
     var out = [];
     if (kind === 'title') out.push(TITLES[sized('title')]);
     // The largest label is 30 px, so a plain label of any other size becomes a figure.
-    var plain = kind === 'label' && sized('label') !== 'small' && !names.some(function (name) { return /^(label--(inverted|outline|filled|underline)|bg--|text--white)/.test(name); });
+    var plain = kind === 'label' && sized('label') !== 'small' && !names.some(function (name) { return /^(label--(inverted|outline|filled|underline)|bg--)/.test(name); });
     if (kind === 'label') out.push.apply(out, plain ? ['value', 'value--base'] : ['label', 'label--xxlarge']);
     if (kind === 'description') out.push('title', 'title--xxlarge');
     if (kind === 'value') out.push('value', 'value--' + VALUES[Math.min(VALUES.length - 1, VALUES.indexOf(sized('value')) + 3)]);
@@ -281,6 +402,8 @@
     function fits() { return high(element) <= room && element.scrollWidth <= element.clientWidth + 1; }
     element.textContent = full;
     if (fits()) return;
+    // One line is filled to its end, as the framework does; only longer text ends on a whole word.
+    if (lines === 1 && element.hasAttribute('data-line')) { within(Array.from(full)); return; }
     var words = full.split(' ');
     function tryWords(count) {
       element.textContent = words.slice(0, count).join(' ').replace(/[\s.,;:·-]+$/, '') + '...';
@@ -293,14 +416,19 @@
     }
     if (low > 0) { tryWords(low); return; }
     // Not even one word fits: cut inside it.
-    var first = Array.from(words[0]);
-    low = 0; most = first.length;
-    while (low < most) {
-      middle = Math.ceil((low + most) / 2);
-      element.textContent = first.slice(0, middle).join('') + '...';
-      if (fits()) low = middle; else most = middle - 1;
+    within(Array.from(words[0]));
+    function within(letters) {
+      function tryLetters(count) {
+        element.textContent = letters.slice(0, count).join('').replace(/[\s.,;:·-]+$/, '') + '...';
+        return fits();
+      }
+      var least = 0, best = letters.length;
+      while (least < best) {
+        var half = Math.ceil((least + best) / 2);
+        if (tryLetters(half)) least = half; else best = half - 1;
+      }
+      tryLetters(least);
     }
-    element.textContent = first.slice(0, low).join('') + '...';
   }
   // The lead, and whatever sits with it, must fit before any row is shown. On
   // a screen too small for it the spare parts go first, in their numbered
@@ -327,8 +455,20 @@
       if (!headline) return;
       for (var lines = allowed(headline, portrait) - 1; lines >= 1 && over(); lines--) cut(headline, lines);
     }
+    // What to do comes before how long ago: where a narrow panel cannot hold both side by side, the age goes.
+    function sides() {
+      list(layout.querySelectorAll('[data-since]')).forEach(function (age) {
+        age.classList.remove('hidden');
+        if (age.hasAttribute('data-upright')) age.classList.add('hidden');
+        if (!drawn(age)) return;
+        var parts = list(age.parentElement.children).filter(drawn);
+        var width = parts[parts.length - 1].getBoundingClientRect().right - parts[0].getBoundingClientRect().left;
+        if (width > age.parentElement.getBoundingClientRect().width + 1) age.classList.add('hidden');
+      });
+    }
     try {
       withShortLines(layout, function () {
+        sides();
         recut();
         for (var index = 0; index < spares.length && over(); index++) spares[index].classList.add('hidden');
         if (over()) squeeze();
@@ -479,6 +619,7 @@
   function fitAll() {
     var resized = false;
     list(document.querySelectorAll('[data-inbox]')).forEach(function (layout) {
+      try { matchIcons(layout); paint(layout); } catch (error) { layout.setAttribute('data-paint-error', String(error)); }
       try { resized = scaleUp(layout) || resized; } catch (error) { layout.setAttribute('data-fit-error', String(error)); }
     });
     // New sizes can bring in a font that is not loaded yet, and measuring

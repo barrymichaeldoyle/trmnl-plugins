@@ -43,7 +43,7 @@ test('the default screen leads with the most pressing item and lists the rest wi
   // What is assigned comes first by default, then your pull requests, then review requests; the open issues and other people's pull requests follow.
   assert.deepEqual(result.counts.map(entry => [entry.label, entry.count_label]), [['Assigned', '3'], ['Your PRs', '4'], ['Reviews', '3'], ['Issues', '2'], ['Incoming', '2']]);
   // Three things are assigned; the one touched most recently leads, and someone else opened it.
-  assert.deepEqual(result.next, { kind: 'issue', action: 'Assigned', needs_you: true, title: 'Bookings made at midnight UTC land on the wrong day', middle: 'Bookings made at midnight UTC land on the wrong day', brief: 'Bookings made at midnight UTC land on the...', reason: 'Opened by ines-r',
+  assert.deepEqual(result.next, { kind: 'issue', tone: 'blue', action: 'Assigned', needs_you: true, title: 'Bookings made at midnight UTC land on the wrong day', middle: 'Bookings made at midnight UTC land on the wrong day', brief: 'Bookings made at midnight UTC land on the...', reason: 'Opened by ines-r',
     where: 'northwind/harbor-api #1198', where_short: 'harbor-api #1198', open: '3h', since: 'Updated', since_text: '3h ago', notes: ['9 comments', 'bug', 'priority'], detail: 'Opened by ines-r · 9 comments · bug · priority', size: 1 });
   assert.deepEqual(result.groups.map(group => [group.heading, group.count_label]), [['Assigned to you', '3'], ['Your pull requests', '4'], ['Review requests', '3'], ['Open issues', '2'], ['Incoming pull requests', '2']]);
   assert.deepEqual(result.groups[0].items.map(item => [item.g, item.level, item.word, item.title]), [[9, 0, 'ISSUE', 'Search ignores words with apostrophes'], [8, 0, 'OPEN', 'Document the tile cache settings']]);
@@ -63,7 +63,7 @@ test('with review requests first the same inbox leads with the most recently upd
   const result = run(await fixture('inbox'), { options: { priority: 'reviews' } });
   assert.deepEqual(result.counts.map(entry => [entry.label, entry.count_label]), [['Reviews', '3'], ['Your PRs', '4'], ['Assigned', '3'], ['Issues', '2'], ['Incoming', '2']]);
   // Two people are waiting for a review; the request updated two hours ago leads the one updated seven hours ago.
-  assert.deepEqual(result.next, { kind: 'pr', action: 'Review', needs_you: true, title: 'Cache tile lookups behind a read-through layer', middle: 'Cache tile lookups behind a read-through layer', brief: 'Cache tile lookups behind a read-through...', reason: 'priya-n is waiting for your review',
+  assert.deepEqual(result.next, { kind: 'pr', tone: 'yellow', action: 'Review', needs_you: true, title: 'Cache tile lookups behind a read-through layer', middle: 'Cache tile lookups behind a read-through layer', brief: 'Cache tile lookups behind a read-through...', reason: 'priya-n is waiting for your review',
     where: 'northwind/atlas #482', where_short: 'atlas #482', open: '2h', since: 'Updated', since_text: '2h ago', notes: ['3 comments', 'performance'], detail: 'priya-n is waiting for your review · 3 comments · performance', size: 1 });
   assert.deepEqual(result.groups.map(group => [group.heading, group.count_label]), [['Review requests', '3'], ['Your pull requests', '4'], ['Assigned to you', '3'], ['Open issues', '2'], ['Incoming pull requests', '2']]);
   assert.deepEqual(result.groups[0].items.map(item => [item.word, item.title]), [['REVIEW', 'Return 409 when a booking overlaps an existing hold'], ['REVIEW', 'Bump the map renderer to 4.2 and drop the WebGL1 fallback']]);
@@ -464,7 +464,7 @@ test('an incoming pull request from a person is waiting on you; a bot\'s or a dr
   assert.deepEqual(read({ isDraft: true, ...bot }), ['New PR', 'dependabot opened a draft', true, []]);
   // The section, its heading, its figure and the word on a row that has no section heading above it.
   const one = list({ incoming: { issueCount: 16, nodes: [pull(1), pull(2, { node: { isDraft: true } })] } });
-  assert.deepEqual(one.counts, [{ key: 'incoming', label: 'Incoming', title: 'Incoming pull requests', count: 16, count_label: '16' }]);
+  assert.deepEqual(one.counts, [{ key: 'incoming', tone: 'green', label: 'Incoming', title: 'Incoming pull requests', count: 16, count_label: '16' }]);
   assert.deepEqual(one.groups.map(group => [group.heading, group.count_label, group.items.map(item => [item.word, item.g, item.level])]), [['Incoming pull requests', '16', [['OPEN', 8, 0], ['DRAFT', 7, 0]]]]);
   assert.deepEqual(list({ incoming: [pull(1)] }, { group_by: 'none' }).groups[0].items.map(item => item.word), ['INCOMING']);
   assert.deepEqual(run(inbox({ incoming: [pull(1), pull(2)] })).queue.map(row => row.word), ['INCOMING']);
@@ -525,7 +525,7 @@ test('the lead says what to do, why, and whether it is waiting on you', () => {
   // Where it is, how long it has been open, and the notes, whatever the details setting leaves on the rows.
   const node = { title: 'A title of more than sixty characters cannot afford the larger headline type', repository: { nameWithOwner: 'acme/site' }, comments: { totalCount: 4 }, labels: { nodes: [{ name: 'bug' }, { name: 'ui' }, { name: 'p3' }] } };
   const full = run(inbox({ reviews: [issue(9, { opened: 24 * 3, node })] }), { options: { details: 'none' } }).next;
-  assert.deepEqual(full, { kind: 'issue', action: 'Review', needs_you: true, title: node.title, middle: 'A title of more than sixty characters cannot afford...', brief: 'A title of more than sixty characters...', reason: 'sam is waiting for your review', where: 'acme/site #9', where_short: 'site #9', open: '1h', since: 'Updated', since_text: '1h ago',
+  assert.deepEqual(full, { kind: 'issue', tone: 'yellow', action: 'Review', needs_you: true, title: node.title, middle: 'A title of more than sixty characters cannot afford...', brief: 'A title of more than sixty characters...', reason: 'sam is waiting for your review', where: 'acme/site #9', where_short: 'site #9', open: '1h', since: 'Updated', since_text: '1h ago',
     notes: ['4 comments', 'bug', 'ui'], detail: 'sam is waiting for your review · 4 comments · bug · ui', size: 0 });
   assert.deepEqual(run(inbox({ reviews: [pull(9, { node: { ...node, reviewDecision: 'APPROVED', comments: { totalCount: 1 } } })] })).next.notes, ['Approved', '1 comment', 'bug', 'ui']);
   // Short headlines can afford larger type.
@@ -1297,4 +1297,36 @@ test('a built-in section takes the title it is given and keeps its short tag', (
   assert.deepEqual(result.counts.map(entry => [entry.key, entry.label, entry.title]), [['assigned', 'Assigned', 'Assigned to you'], ['reviews', 'To review', 'To review'], ['custom_4', 'Blockers', 'Blockers']]);
   const grouped = list(sections, { reviews_title: 'To review' });
   assert.deepEqual(grouped.groups.map(group => group.heading), ['Assigned to you', 'To review', 'Custom search 4']);
+});
+
+test('tones keep one meaning: blue issues, green pull requests, yellow asked of you, red broken', () => {
+  const sections = { reviews: [pull(1)], mine: [pull(2)], assigned: [issue(3)], mentions: [issue(4)], issues: [issue(5)], incoming: [pull(6)], custom_1: [issue(7)] };
+  const result = list(sections);
+  assert.deepEqual(Object.fromEntries(result.counts.map(entry => [entry.key, entry.tone])), { assigned: 'blue', mine: 'green', reviews: 'yellow', mentions: 'yellow', issues: 'blue', incoming: 'green', custom_1: 'blue' });
+  assert.deepEqual(result.groups.map(group => group.tone), ['blue', 'green', 'yellow', 'yellow', 'blue', 'green', 'blue']);
+  // By repository a band has no one meaning, so it stays black; so does a custom section that mixes both kinds.
+  assert.ok(list(sections, { group_by: 'repository' }).groups.every(group => group.tone === ''));
+  assert.deepEqual(list({ custom_1: [issue(1), pull(2)], custom_2: [pull(3)] }).groups.map(group => group.tone), ['', 'green']);
+  const lead = mine => run(inbox({ mine: [mine] })).next.tone;
+  assert.equal(lead(pull(1, { node: { reviewDecision: 'CHANGES_REQUESTED' } })), 'red');
+  assert.equal(lead(pull(1, { node: { mergeable: 'CONFLICTING' } })), 'red');
+  assert.equal(lead(pull(1, { node: { reviewDecision: 'APPROVED' } })), 'green');
+});
+
+test('a custom section named in the section order keeps the items a built-in one also found', () => {
+  const both = issue(3);
+  const sections = { assigned: [both, issue(4)], custom_1: [both] };
+  const headings = options => list(sections, { custom_1_title: 'Blockers', ...options }).groups.map(group => [group.heading, group.items.length]);
+  assert.deepEqual(headings({}), [['Assigned to you', 2]]);
+  assert.deepEqual(headings({ section_order: 'blockers' }), [['Blockers', 1], ['Assigned to you', 1]]);
+});
+
+test('section order understands the names the form uses, and your own titles before the usual ones', () => {
+  const sections = { reviews: [pull(1)], assigned: [issue(3)], custom_1: [issue(7)], custom_2: [issue(8)] };
+  const first = (section_order, options = {}) => list(sections, { section_order, ...options }).counts[0].key;
+  assert.equal(first('Second custom section'), 'custom_2');
+  assert.equal(first('custom1'), 'custom_1');
+  assert.equal(first('Reviews', { custom_2_title: 'Reviews' }), 'custom_2');
+  const long = 'Release blockers for the next big version of everything';
+  assert.equal(first(long, { custom_2_title: long }), 'custom_2');
 });

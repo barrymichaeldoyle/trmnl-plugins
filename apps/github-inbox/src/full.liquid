@@ -21,7 +21,7 @@
 <div class="layout layout--col layout--stretch-x {% if message_title != blank or show_list == false %}layout--center-y{% else %}layout--top{% endif %} gap--small{{ appearance_class }}" data-appearance="{{ appearance }}" data-inbox="true">
   {% if status == 'ok' and all_clear %}
     <div class="flex flex--col flex--center gap h--full w--full">
-      <img class="image w--32 h--32 lg:w--48 lg:h--48" src="{{ clear_uri }}" alt="">
+      <img class="image w--32 h--32 lg:w--48 lg:h--48" src="{{ clear_uri }}" data-clear="true" alt="">
       <span class="value value--xxlarge portrait:value--xlarge lg:value--xxxlarge text--center">All clear</span>
       <span class="title lg:title--xlarge text--center">Nothing is waiting for you on GitHub.</span>
       <div class="flex flex--row flex--center gap--medium">
@@ -37,20 +37,20 @@
     <div class="grid {{ tiles.full.grid }} gap w--full" data-figures="true">
       {% for entry in counts %}
         <div class="flex flex--col flex--left" data-count="{{ entry.key }}">
-          <span class="value {{ tiles.full.value }} value--tnums" data-figure="true">{{ entry.count_label }}</span>
+          <span class="value {{ tiles.full.value }} value--tnums" data-figure="true" data-tone="{{ entry.tone }}">{{ entry.count_label }}</span>
           <span class="title lg:title--xlarge w--full" data-clamp="1">{{ entry.title | escape }}</span>
         </div>
       {% endfor %}
     </div>
   {% else %}
     {% if next %}
-      <div class="flex flex--row gap--medium px--3 py--2 lg:px--5 lg:py--5 rounded {{ lead_box }} w--full no-shrink{% if solo %} grow{% endif %}" data-lead="true">
+      <div class="flex flex--row gap--medium px--3 py--2 lg:px--5 lg:py--5 rounded {{ lead_box }} w--full no-shrink{% if solo %} grow{% endif %}" data-lead="true" data-tone="{{ next.tone }}"{% unless next.needs_you %} data-quiet="true"{% endunless %}>
         <div class="flex flex--col flex--left gap--xsmall w--full{% if solo %} flex--center-y{% endif %}">
           <div class="flex flex--row flex--center-y gap--small w--full">
-            <span class="label label--large lg:label--xlarge {{ lead_kicker }} no-shrink">{{ next.action | upcase | escape }}</span>
-            <img class="image no-shrink w--5 h--5 lg:w--7 lg:h--7" src="{{ lead_mark }}" alt="">
+            <span class="label label--large lg:label--xlarge {{ lead_kicker }} no-shrink" data-kicker="true">{{ next.action | upcase | escape }}</span>
+            <img class="image no-shrink w--5 h--5 lg:w--7 lg:h--7" src="{{ lead_mark }}" data-mark="true" alt="">
             <span class="label lg:label--large w--full" data-clamp="1">{{ next.where | escape }}</span>
-            <span class="label label--large lg:label--xlarge no-shrink hidden portrait:block">{{ next.since_text }}</span>
+            <span class="label label--large lg:label--xlarge no-shrink hidden portrait:block" data-since="true" data-upright="true">{{ next.since_text }}</span>
           </div>
           <span class="{{ lead_title }} w--full" data-small="title w--full" data-clamp="{% if solo %}3{% else %}2{% endif %}" data-clamp-portrait="{% if solo %}5{% else %}3{% endif %}">{{ next.title | escape }}</span>
           <span class="label lg:label--large w--full" data-spare="1" data-clamp="1" data-clamp-portrait="2">{{ next.detail | escape }}</span>
@@ -66,11 +66,11 @@
     <div class="flex flex--col flex--stretch-x gap--small w--full" data-board="true" data-fit="{{ fit.full | json | escape }}">
       {% for group in groups %}{% if group.emit > 0 %}
         <div class="{{ visibility[group.head_full] }}" data-group="true"><div class="flex flex--col flex--stretch-x gap--xsmall w--full">
-          {% if group.heading != blank %}<span class="label bg--black text--white rounded--xsmall px--2 py--0.5 w--full {{ c.side }}" data-k="side" data-group-header="true" data-clamp="1">{{ group.heading | upcase | escape }}{% if group.count_label != blank %} · {{ group.count_label }}{% endif %}</span>{% endif %}
+          {% if group.heading != blank %}<span class="label bg--black text--white rounded--xsmall px--2 py--0.5 w--full {{ c.side }}" data-k="side" data-group-header="true" data-tone="{{ group.tone }}" data-clamp="1">{{ group.heading | upcase | escape }}{% if group.count_label != blank %} · {{ group.count_label }}{% endif %}</span>{% endif %}
           <div class="grid gap--small w--full {{ c.grid }}" data-k="grid">
             {% for item in group.items limit: group.emit %}
               <div class="{{ visibility[item.v[0]] }}" data-row="true"><div class="flex flex--row flex--center-y gap--small w--full">
-                <div class="flex flex--row flex--center-y flex--left no-shrink{% if item.level > 0 %} bg--black rounded--xsmall{% endif %}{% if item.level == 1 %} p--0.5{% endif %} {{ c.chip }}" data-k="chip">
+                <div class="flex flex--row flex--center-y flex--left no-shrink{% if item.level > 0 %} bg--black rounded--xsmall{% endif %}{% if item.level == 1 %} p--0.5{% endif %} {{ c.chip }}" data-k="chip"{% if item.level > 0 %} data-state="{{ item.g }}"{% endif %}>
                   <div class="flex flex--row flex--center-y flex--left gap--xsmall{% if item.level == 1 %} bg--white rounded--xsmall w--full{% endif %}">
                     <img class="image no-shrink {% if item.level == 1 %}{{ c.inner }}{% else %}{{ c.glyph }}{% endif %}" data-k="{% if item.level == 1 %}inner{% else %}glyph{% endif %}" src="{{ glyphs[item.g] }}" alt="{{ item.word | escape }}">
                     <span class="label{% if item.level == 2 %} text--white{% endif %} pr--1 {{ c.side }} {{ c.word }}" data-k="side word">{{ item.word | escape }}</span>

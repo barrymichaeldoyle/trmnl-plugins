@@ -32,7 +32,11 @@
       { "id": "quiet-dark", "name": "One item · dark", "fixture": "quiet", "fields": { "appearance": "dark" }, "suites": ["responsive", "curated"], "expect": ["Cache tile"], "expect_by_view": {} },
       { "id": "clear", "name": "Nothing waiting", "fixture": "clear", "suites": ["curated"], "expect": ["Nothing is waiting for you on GitHub."], "expect_by_view": {} },
       { "id": "auth", "name": "Sign-in rejected", "fixture": "auth", "suites": ["curated"], "expect": ["connect GitHub again, or replace the token."], "expect_by_view": {} },
-      { "id": "setup", "name": "Not connected yet", "fixture": "no-token", "suites": ["curated"], "expect": ["connect your GitHub account."], "expect_by_view": {} }
+      { "id": "setup", "name": "Not connected yet", "fixture": "no-token", "suites": ["curated"], "expect": ["connect your GitHub account."], "expect_by_view": {} },
+      { "id": "renamed", "name": "Long section titles · own work first", "fixture": "busy", "fields": { "assigned_title": "Everything the platform team wants from me", "mine_title": "Pull requests I still have to finish off", "reviews_title": "Reviews other people are waiting on now", "issues_title": "Internationalisation backlog and triage", "incoming_title": "Contributions from the wider community", "custom_1_title": "Release blockers for the next big version", "priority": "mine" }, "suites": ["curated"], "expect": ["MERGE"], "expect_by_view": {} },
+      { "id": "renamed-counts", "name": "Counts only · long section titles", "fixture": "busy", "fields": { "assigned_title": "Everything the platform team wants from me", "mine_title": "Pull requests I still have to finish off", "reviews_title": "Reviews other people are waiting on now", "issues_title": "Internationalisation backlog and triage", "incoming_title": "Contributions from the wider community", "custom_1_title": "Release blockers for the next big version", "layout": "counts" }, "suites": ["curated"], "expect": [], "expect_by_view": {} },
+      { "id": "changes", "name": "Changes wanted · by repository", "fixture": "inbox", "fields": { "priority": "mine", "group_by": "repository" }, "suites": ["curated"], "expect": ["MAKE CHANGES"], "expect_by_view": {} },
+      { "id": "busy-dark", "name": "Every section · dark", "fixture": "busy", "fields": { "appearance": "dark", "mentions": "on" }, "suites": ["curated"], "expect": [], "expect_by_view": {} }
     ]
   }
 }

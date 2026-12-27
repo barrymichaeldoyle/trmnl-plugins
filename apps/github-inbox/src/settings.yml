@@ -22,6 +22,7 @@ polling_body: |-
   {%- assign esc_bs = bs | append: bs -%}
   {%- assign esc_dq = bs | append: dq -%}
   {%- assign tab = '%09' | url_decode -%}
+  {%- assign cr = '%0D' | url_decode -%}
   {%- comment -%}
     Eight lists in the same form: Repositories narrows every built-in section,
     Projects to watch only the two that follow a project (open issues and
@@ -43,7 +44,7 @@ polling_body: |-
     {%- assign built = '' -%}
     {%- assign any = false -%}
     {%- assign star = false -%}
-    {%- assign entries = listing | remove: 'https://github.com/' | remove: 'http://github.com/' | remove: dq | remove: bs | replace: ',', ' ' | replace: tab, ' ' | split: ' ' -%}
+    {%- assign entries = listing | downcase | remove: 'https://' | remove: 'http://' | remove: 'ssh://' | remove: 'www.github.com/' | remove: 'git@github.com:' | remove: 'git@github.com/' | remove: 'github.com/' | remove: dq | remove: bs | replace: cr, ' ' | replace: ',', ' ' | replace: ';', ' ' | replace: tab, ' ' | split: ' ' -%}
     {%- for entry in entries -%}
       {%- assign name = entry | strip -%}
       {%- if name == '*' -%}{%- assign star = true -%}{%- continue -%}{%- endif -%}
@@ -55,7 +56,9 @@ polling_body: |-
         {%- assign built = built | append: ' ' | append: sign | append: 'user:@me' -%}
         {%- continue -%}
       {%- endif -%}
-      {%- assign name = name | remove_first: '@' -%}
+      {%- assign name = name | remove_first: 'repo:' | remove_first: 'user:' | remove_first: 'org:' | remove_first: '@' -%}
+      {%- assign ending = name | slice: -4, 4 -%}
+      {%- if ending == '.git' -%}{%- assign name = name | append: ' ' | remove: '.git ' -%}{%- endif -%}
       {%- assign parts = name | split: '/' -%}
       {%- if parts[0] == blank -%}{%- continue -%}{%- endif -%}
       {%- if sign == '' -%}{%- assign any = true -%}{%- endif -%}
@@ -71,7 +74,7 @@ polling_body: |-
   {%- endfor -%}
   {%- assign lines = lines | append: 'end' | split: nl -%}
   {%- assign general = lines[0] | slice: 2, 5000 -%}
-  {%- assign extra = filters | default: '' | replace: nl, ' ' | strip -%}
+  {%- assign extra = filters | default: '' | replace: nl, ' ' | replace: cr, ' ' | strip -%}
   {%- comment -%}Review requests, your pull requests, assigned and mentions: the section's own list, or the general one. A star alone means everywhere.{%- endcomment -%}
   {%- assign personal = '' -%}
   {%- for line in lines offset: 2 limit: 4 -%}
@@ -106,10 +109,10 @@ polling_body: |-
   {%- assign q_mentions = '' -%}
   {%- assign q_issues = '' -%}
   {%- assign q_incoming = '' -%}
-  {%- assign q_custom_1 = custom_1_query | default: '' | strip -%}
-  {%- assign q_custom_2 = custom_2_query | default: '' | strip -%}
-  {%- assign q_custom_3 = custom_3_query | default: '' | strip -%}
-  {%- assign q_custom_4 = custom_4_query | default: '' | strip -%}
+  {%- assign q_custom_1 = custom_1_query | default: '' | replace: nl, ' ' | replace: cr, ' ' | strip -%}
+  {%- assign q_custom_2 = custom_2_query | default: '' | replace: nl, ' ' | replace: cr, ' ' | strip -%}
+  {%- assign q_custom_3 = custom_3_query | default: '' | replace: nl, ' ' | replace: cr, ' ' | strip -%}
+  {%- assign q_custom_4 = custom_4_query | default: '' | replace: nl, ' ' | replace: cr, ' ' | strip -%}
   {%- assign choice = reviews | default: 'all' -%}
   {%- if choice == 'direct' -%}{%- assign q_reviews = 'is:pr is:open user-review-requested:@me' | append: draft | append: personal[0] | append: order -%}
   {%- elsif choice != 'off' -%}{%- assign q_reviews = 'is:pr is:open review-requested:@me' | append: draft | append: personal[0] | append: order -%}{%- endif -%}
@@ -173,22 +176,28 @@ oauth_authorize_url: https://github.com/login/oauth/authorize
 oauth_token_url: https://github.com/login/oauth/access_token
 oauth_scopes: offline_access
 custom_fields:
+- keyname: github_token
+  field_type: password
+  name: Personal access token
+  optional: true
+  description: 'Signing in above shows public repositories. For private ones, choose what applies. Your own, or your organisation''s: <a href="https://github.com/apps/trmnl-github-inbox/installations/new">install the GitHub Inbox app</a> there, read-only, and leave this empty. Someone else''s that you work in: <a href="https://github.com/settings/tokens/new?scopes=repo&description=TRMNL%20GitHub%20Inbox">create a classic token</a> with the repo scope and paste it here. It reads every repository you can see. GitHub has no read-only version of that scope, so the token could also write, although this plugin only reads; TRMNL stores it, so give it an expiry date. For one organisation that will not install the app, a read-only <a href="https://github.com/settings/personal-access-tokens/new">fine-grained token</a> (Pull requests, Issues, Metadata and Commit statuses) is safer, but it cannot reach a repository another person shares with you. A token replaces the connection, so it has to cover everything you want to see.'
+  placeholder: ghp_...
 - keyname: repositories
   field_type: string
   name: Repositories
   optional: true
-  description: Limit the built-in sections to these repositories or owners, separated by commas. Use owner/repo for one repository and an owner or organisation name for all of theirs; a leading minus leaves one out. Leave empty to see what is assigned to you, yours or awaiting your review anywhere on GitHub. Custom searches are not limited.
+  description: 'Limit the built-in sections to these repositories or owners, separated by commas. Use owner/repo or a GitHub link for one repository and an owner or organisation name for all of theirs; a leading minus leaves one out. Leave empty to see what is assigned to you, yours or awaiting your review anywhere on GitHub, and open issues and incoming pull requests in your own repositories. Custom searches are not limited.'
   placeholder: octocat/hello-world, my-org, -my-org/archive
 - keyname: projects
   field_type: string
   name: Projects to watch
   optional: true
-  description: Repositories or owners whose open issues and incoming pull requests you want to follow, written the same way. This does not narrow the other sections. Leave empty to use the repositories above, or your own repositories when that is empty too.
+  description: 'Repositories or owners whose open issues and incoming pull requests you want to follow, written the same way. For those two sections this replaces Repositories, including anything left out there; the other sections are not affected. Leave empty to use Repositories, or your own repositories when that is empty too.'
   placeholder: my-org/website, my-org/api
 - keyname: priority
   field_type: select
   name: What matters most
-  description: Decides the order of these three sections and which item leads the screen; the most recently updated comes first unless you change the order below. Your own pull requests only lead when they need you (changes requested, failing checks, conflicts or an approval).
+  description: Decides the order of these three sections and which item leads the screen; the most recently updated comes first unless you change the Order setting. Your own pull requests only lead when they need you (changes requested, failing checks, conflicts or an approval).
   options:
   - Assigned to you, then your pull requests, then review requests: assigned
   - Review requests, then your pull requests, then assigned to you: reviews
@@ -198,7 +207,7 @@ custom_fields:
   field_type: string
   name: Section order
   optional: true
-  description: The order the sections are drawn in, separated by commas. Use reviews, mine, assigned, mentions, issues, incoming, custom 1 to custom 4, or the titles you gave them. Sections you leave out follow in their usual order. This does not change which item leads the screen. Leave empty to follow "What matters most".
+  description: 'The order the sections are drawn in, separated by commas. Use reviews, mine, assigned, mentions, issues, incoming, custom 1 to custom 4, or the titles you gave them (a title with a comma in it cannot be used here). Sections you leave out follow in their usual order. An item found by several sections is listed once, under the one that matters most; a custom section named here takes its items first. This does not change which item leads the screen. Leave empty to follow "What matters most".'
   placeholder: assigned, incoming, mine, reviews
 - keyname: reviews
   field_type: select
@@ -301,7 +310,7 @@ custom_fields:
   field_type: string
   name: 'Open issues: where'
   optional: true
-  description: 'Only for this section: the repositories or owners to follow, written like Repositories. Leave empty to use Projects to watch.'
+  description: 'Only for this section: the repositories or owners to follow, written like Repositories. Leave empty to use Projects to watch, then Repositories, then your own. A * is not supported here.'
   placeholder: my-org, octocat/hello-world
 - keyname: incoming
   field_type: select
@@ -321,7 +330,7 @@ custom_fields:
   field_type: string
   name: 'Incoming pull requests: where'
   optional: true
-  description: 'Only for this section: the repositories or owners to follow, written like Repositories. Leave empty to use Projects to watch.'
+  description: 'Only for this section: the repositories or owners to follow, written like Repositories. Leave empty to use Projects to watch, then Repositories, then your own. A * is not supported here.'
   placeholder: my-org, octocat/hello-world
 - keyname: custom_1_title
   field_type: string
@@ -437,12 +446,6 @@ custom_fields:
   - Last hour: '1'
   - 'Off': 'off'
   default: '24'
-- keyname: github_token
-  field_type: password
-  name: Personal access token (optional)
-  optional: true
-  description: Leave empty if the GitHub connection above shows everything you expect. The connection reads public repositories, and private ones only where the GitHub Inbox app is installed, so private repositories that belong to another person or an organisation stay hidden until their owner installs the app. A token gets around that. A classic token with the repo scope reads everything you can see on GitHub. A <a href="https://github.com/settings/personal-access-tokens/new">fine-grained token</a> covers one owner's repositories and needs read-only access to Pull requests, Issues, Metadata and, for check results, Commit statuses. A token here is used in place of the GitHub connection.
-  placeholder: github_pat_...
 - keyname: appearance
   field_type: select
   name: Appearance
@@ -454,7 +457,7 @@ custom_fields:
 - keyname: about
   field_type: author_bio
   name: About GitHub Inbox
-  description: 'An independent TRMNL recipe that shows what is waiting for you on GitHub. Sign in with GitHub and it reads your pull requests and issues, read-only, straight from GitHub to TRMNL. Nothing is sent anywhere else. Private repositories that belong to someone else appear once their owner installs the GitHub Inbox app, or when you add a personal access token in the settings. Not affiliated with or endorsed by GitHub.<br><br>GitHub Inbox answers one question from across the room: is anything waiting for me? Say what matters most to you and pick the sections you care about: pull requests waiting for your review, your own pull requests with their review and check status, issues and pull requests assigned to you, pull requests other people open in your repositories, mentions, open issues, and up to four sections driven by any GitHub search you write. Rename and reorder the sections, and limit everything, or one section at a time, to the repositories and organisations you choose, or leave it open to all of GitHub.<br><br>Show a count per section, a list, or both. Group the list by section or repository, choose what appears under each title, set the order, hide drafts, filter out bots, and mark recent activity. Full-screen and all three mashup layouts are included, in light or dark.'
+  description: 'An independent TRMNL recipe that shows what is waiting for you on GitHub. Sign in with GitHub and it reads your pull requests and issues, read-only, straight from GitHub to TRMNL. Nothing is sent anywhere else. <b>Private repositories</b> need one more step: install the GitHub Inbox app on your account or organisation, or, for private repositories somebody else owns, add a personal access token in the settings. Not affiliated with or endorsed by GitHub.<br><br>GitHub Inbox answers one question from across the room: is anything waiting for me? Say what matters most to you and pick the sections you care about: pull requests waiting for your review, your own pull requests with their review and check status, issues and pull requests assigned to you, pull requests other people open in your repositories, mentions, open issues, and up to four sections driven by any GitHub search you write. Rename and reorder the sections, and limit everything, or one section at a time, to the repositories and organisations you choose, or leave it open to all of GitHub.<br><br>Show a count per section, a list, or both. Group the list by section or repository, choose what appears under each title, set the order, hide drafts, filter out bots, and mark recent activity. Full-screen and all three mashup layouts are included, in light or dark. Colour screens such as TRMNL Frame get colour: blue for issues, green for pull requests, yellow when someone is asking you, red when something is broken.'
   category: programming,productivity
   github_url: https://github.com/barrymichaeldoyle/trmnl-plugins
   learn_more_url: https://github.com/barrymichaeldoyle/trmnl-plugins/tree/main/apps/github-inbox

@@ -138,7 +138,7 @@ test('repositories, extra filters, drafts and order shape every built-in search'
   assert.equal(tuned.assigned, 'is:open assignee:@me archived:false -author:app/dependabot -label:"on hold" sort:created-asc is:issue');
   assert.equal(tuned.assigned_prs, 'is:open assignee:@me archived:false -author:app/dependabot -label:"on hold" sort:created-asc is:pr');
   // Quotes and backslashes typed into the repository list cannot break out of the query.
-  assert.equal((await queries({ repositories: 'a/b" OR \\' })).reviews, 'is:pr is:open review-requested:@me repo:a/b user:OR archived:false sort:updated-desc');
+  assert.equal((await queries({ repositories: 'a/b" OR \\' })).reviews, 'is:pr is:open review-requested:@me repo:a/b user:or archived:false sort:updated-desc');
 });
 
 test('custom searches run as written, with quotes and backslashes surviving the JSON body', async () => {
@@ -494,7 +494,7 @@ test('projects to watch scope the open issues and incoming pull requests, and no
   assert.deepEqual(await sent({ repositories: forms }), built(scope, scope));
   assert.deepEqual(await sent({ repositories: 'work-org', projects: forms }), built(' user:work-org', scope));
   // Quotes and backslashes typed into the list cannot break out of the query.
-  assert.deepEqual(await sent({ projects: 'a/b" OR \\' }), built('', ' repo:a/b user:OR'));
+  assert.deepEqual(await sent({ projects: 'a/b" OR \\' }), built('', ' repo:a/b user:or'));
   // Extra filters, hidden drafts and the order shape the two searches as they do the others; issues have no drafts.
   const tuned = await queries({ projects: 'my-org', filters: ' -label:x ', drafts: 'hide', sort: 'created-asc' });
   assert.equal(tuned.issues, 'is:issue is:open user:my-org archived:false -label:x sort:created-asc');
@@ -604,4 +604,18 @@ test('every setting added for sections is optional', () => {
   const fields = Object.fromEntries(plugin.settings.custom_fields.map(field => [field.keyname, field]));
   for (const key of ['reviews', 'mine', 'assigned', 'mentions', 'issues', 'incoming']) for (const kind of ['title', 'repositories']) assert.equal(fields[`${key}_${kind}`].optional, true, `${key}_${kind}`);
   for (const key of ['section_order', 'custom_3_title', 'custom_3_query', 'custom_4_title', 'custom_4_query']) assert.equal(fields[key].optional, true, key);
+});
+
+test('a repository list takes whatever GitHub hands you to paste', async () => {
+  for (const pasted of ['o/r', 'https://github.com/o/r', 'HTTPS://GitHub.com/O/R', 'https://www.github.com/o/r/', 'github.com/o/r', 'git@github.com:o/r.git', 'https://github.com/o/r.git', 'https://github.com/o/r/pulls', 'repo:o/r']) {
+    assert.equal((await queries({ repositories: pasted })).mine, 'is:pr is:open author:@me repo:o/r archived:false sort:updated-desc', pasted);
+  }
+  assert.equal((await queries({ repositories: 'org:one; two\r\n-repo:two/x.git' })).mine, 'is:pr is:open author:@me user:one user:two -repo:two/x archived:false sort:updated-desc');
+});
+
+test('a line break in a text setting neither breaks the request nor spills into another search', async () => {
+  const sent = await queries({ filters: 'label:a\r\nlabel:b', custom_1_query: 'is:issue a\nb', custom_2_query: 'is:pr c\r\n' });
+  assert.match(sent.mine, / label:a +label:b sort:updated-desc$/);
+  assert.equal(sent.custom_1, 'is:issue a b sort:updated-desc');
+  assert.equal(sent.custom_2, 'is:pr c sort:updated-desc');
 });

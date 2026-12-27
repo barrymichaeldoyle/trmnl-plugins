@@ -32,6 +32,9 @@ Existing recipes each cover one slice: pull requests for chosen repositories, re
 - **Reviewed by three other model passes** (27 December 2026): the fixes included a failed section no longer reading as "All clear", JSON escaping that also holds in TRMNL's Ruby Liquid, a `+` on figures worked out from a partial page, and review rows keeping the REVIEW state. GitHub was checked directly: several `repo:` and `user:` qualifiers add together.
 - **A script fits each view to its screen.** TRMNL lists 68 device models in 37 screen shapes; fixed allowances measured for TRMNL OG and X cut rows off on shorter large screens and wasted space on taller ones. The transform sends more rows than fit and a list of arrangements, and the script in `shared.liquid` shows what the real view holds (26 December 2026). The framework's overflow engine was not used: alone it let one long group take the whole screen, and its columns cost too much height under the lead. See "Fitting" in the app README.
 - **Big screens step up the framework's type scale.** TRMNL Frame draws 2560×1440 px with the type of an 800×480 screen, which left the inbox in the top third of the display. The fitting script now detects a screen that much larger than its type and moves every size up, with larger rows for the board (27 December 2026). It uses only framework classes, and it measures the screen's own label so it stands down if TRMNL scales the Frame later. The title bar is the framework's and stays small.
+- **Colour screens get colour, with one meaning per hue** (27 December 2026): blue for assigned work and issues, green for pull requests and approvals, yellow for somebody asking for you, red only for what is broken. It is applied by the script from the screen's palette class, using framework hue classes, so black and white devices are unchanged. Section bands are coloured where the palette has all four inks. Audited on the six- and seven-ink, full, black/white/red, black/white/yellow and four-ink palettes, light and dark.
+- **Private repositories owned by somebody else need a classic token** (27 December 2026). The GitHub App only sees accounts it is installed on, and a fine-grained token covers one owner and not repositories you are a collaborator on. Asking another owner to install the app is not always possible, so the token is now the first field and explains which case needs what, including that the scope can write.
+- **Pasted repository names are tidied**: web and SSH addresses, `repo:`/`user:`/`org:` prefixes, semicolons, line breaks and capitals are all accepted.
 - **Counts are GitHub's totals; the list is the first 20 per section.** "Only those needing action" filters those 20, so its count gains a `+` when the section has more.
 
 ## Registering the GitHub App
@@ -58,7 +61,7 @@ Then generate a client secret, and enter the client ID and secret in the plugin'
 None of these can be tested locally. Confirmed on 26 December 2026: 1 (sign-in completes), 3 (see below), 4 (public repositories elsewhere do appear), 7 (the body renders the same) and 11. The rest are still open.
 
 1. **Sign-in completes.** GitHub's token endpoint may answer form-encoded rather than JSON unless asked otherwise; Google's worked for AdMob Earnings, GitHub's is untried.
-2. **The connection survives 8 hours.** GitHub replaces the refresh token every time it is used, so TRMNL has to store the new one. If the screen asks to reconnect a day later, this is why.
+2. **The connection survives 8 hours.** Confirmed 27 December 2026. GitHub replaces the refresh token every time it is used, so TRMNL has to store the new one. If the screen asks to reconnect a day later, this is why.
 3. **Searches without a type work with a sign-in.** GitHub's REST search rejects GitHub App user tokens unless the search says `is:issue` or `is:pull-request`. "Assigned to you" set to both, and Mentions, send neither. **Confirmed: GraphQL returns nothing, without an error, for such a search.** The request body therefore sends any search that names no type twice, as `<key>` with `is:issue` and `<key>_prs` with `is:pr`, and the transform joins the halves and sorts them again.
 4. **Public repositories elsewhere.** Whether a review request on a public repository where the app is not installed appears. GitHub's documentation does not say.
 5. `oauth_access_token` is blank before GitHub is connected, so the empty polling URL holds.
@@ -79,7 +82,8 @@ None of these can be tested locally. Confirmed on 26 December 2026: 1 (sign-in c
 - Ten newer models (Inky Impression 4.0 among them) have no size in framework 3.4.0's stylesheet, and TRMNL's markup editor draws them at 800×480 whatever their real size. The fitting follows whatever size the view is given.
 - If the fitting script does not run, the markup falls back to the row allowances measured for TRMNL OG and X.
 - With many sections and little height, each group shows one row and the bands take much of the board.
-- A classic token's `repo` scope grants write access; the field description names the fine-grained read-only token first.
+- A classic token's `repo` scope also grants write access, and GitHub offers no read-only equivalent that reaches repositories you only collaborate on. The field description says so.
+- Colour has been checked only in the framework's simulated ink tones, not on a physical colour panel.
 
 ## Still to write
 

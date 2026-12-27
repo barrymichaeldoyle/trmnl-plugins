@@ -20,7 +20,8 @@ const SECTIONS = [
 const ALIASES = {
   reviews: ['review', 'review requests'], mine: ['yours', 'your prs', 'your pull requests', 'my prs', 'my pull requests', 'pull requests', 'prs'],
   assigned: ['assigned to you', 'assigned to me'], mentions: ['mention'], issues: ['issue', 'open issues'], incoming: ['incoming prs', 'incoming pull requests'],
-  custom_1: ['custom', 'custom 1'], custom_2: ['custom 2'], custom_3: ['custom 3'], custom_4: ['custom 4'],
+  custom_1: ['custom', 'custom section', 'custom section 1', 'first custom section'], custom_2: ['custom section 2', 'second custom section'],
+  custom_3: ['custom section 3', 'third custom section'], custom_4: ['custom section 4', 'fourth custom section'],
 };
 // What matters most: the order of the three personal sections, which is also
 // the order they are drawn in and the order the lead is chosen by.
@@ -58,6 +59,12 @@ const LEAD_BRIEF = 44;
 const LEAD_DETAIL = 120;
 // Every row has one state. The order is the order of the glyphs that
 // shared.liquid draws.
+// Colour, for screens that print it (shared.liquid paints; every other screen
+// keeps the black and white design). Each hue has one meaning: blue for issues
+// and assigned work, green for pull requests, yellow for somebody asking you
+// for something, and red only for what is broken.
+const TONES = { assigned: 'blue', issues: 'blue', mine: 'green', incoming: 'green', reviews: 'yellow', mentions: 'yellow' };
+const LEAD_TONES = { 'Make changes': 'red', 'Fix checks': 'red', 'Fix conflicts': 'red', Merge: 'green', 'New PR': 'green', Review: 'yellow', Reply: 'yellow' };
 const STATES = [
   { key: 'changes', word: 'CHANGES', level: 2 },
   { key: 'failing', word: 'FAILING', level: 2 },
@@ -141,9 +148,11 @@ function transform(input) {
   const titled = key => clean(String(options[`${key}_title`] || '')).slice(0, 40);
   // Section order: the sections the installer lists, by key, usual name or
   // their own title, come first in that order; the rest keep their places.
-  const plain = text => String(text || '').toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const asked = String(options.section_order || '').split(/[,;\n>]+/).map(plain).filter(Boolean).map(name => {
-    const match = SECTIONS.find(section => [section.key, section.title, section.short, titled(section.key), ...(ALIASES[section.key] || [])].map(plain).includes(name));
+  const plain = text => String(text || '').toLowerCase().replace(/[\s_-]+/g, '');
+  const asked = String(options.section_order || '').split(/[,;\n>]+/).map(name => plain(clean(name).slice(0, 40))).filter(Boolean).map(name => {
+    // The installer's own titles come first, so one called "Reviews" means theirs.
+    const match = SECTIONS.find(section => titled(section.key) && plain(titled(section.key)) === name)
+      || SECTIONS.find(section => [section.key, section.title, section.short, ...(ALIASES[section.key] || [])].map(plain).includes(name));
     return match ? match.key : '';
   }).filter((key, index, list) => key && list.indexOf(key) === index);
   const hideDrafts = options.drafts === 'hide';
@@ -156,7 +165,9 @@ function transform(input) {
   const seen = new Set();
   const found = new Map();
   let partial = false;
-  const sections = shown.map(section => {
+  // A custom section named in Section order takes its items first: it was asked for by name, and would otherwise lose them to a built-in one.
+  const claims = [...asked.filter(key => key.startsWith('custom_')).map(key => shown.find(section => section.key === key)).filter(Boolean), ...shown];
+  const sections = [...new Set(claims)].map(section => {
     const result = body[section.key];
     const nodes = result.nodes.filter(node => node && ['PullRequest', 'Issue'].includes(node.__typename) && node.repository?.nameWithOwner);
     let items = nodes.map(node => toItem(node, section, { now, sort, highlight }));
@@ -186,7 +197,7 @@ function transform(input) {
   });
   // Items are shared out in the order of what matters most, then the sections are drawn in the order asked for.
   if (asked.length) {
-    const usual = sections.map(section => section.key);
+    const usual = shown.map(section => section.key);
     const spot = key => (asked.includes(key) ? asked.indexOf(key) : asked.length + usual.indexOf(key));
     sections.sort((a, b) => spot(a.key) - spot(b.key));
   }
@@ -215,7 +226,7 @@ function transform(input) {
 
   let groups;
   if (grouping === 'section') {
-    groups = sections.map(section => ({ heading: section.title, count_label: section.count_label, items: section.items.filter(listed).map(item => ({ ...item, tag: section.tag })) }));
+    groups = sections.map(section => ({ tone: toneOf(section), heading: section.title, count_label: section.count_label, items: section.items.filter(listed).map(item => ({ ...item, tag: section.tag })) }));
   } else {
     const ordered = all.filter(listed).sort(comparator(sort));
     if (grouping === 'none') groups = [{ heading: '', count_label: '', items: ordered }];
@@ -228,7 +239,7 @@ function transform(input) {
     }
   }
   groups = groups.filter(group => group.items.length).map(group => ({
-    heading: group.heading, count_label: group.count_label,
+    tone: group.tone || '', heading: group.heading, count_label: group.count_label,
     items: group.items.slice(0, limit).map(item => boardRow(item, details, grouping)),
   }));
   const queue = rest.slice(0, QUEUE_LIMIT).map(item => { const row = boardRow(item, details, 'none'); return { g: row.g, level: row.level, word: row.word, title: row.title, age: row.age, fresh: row.fresh, v: [] }; });
@@ -345,7 +356,7 @@ function transform(input) {
     });
   }
 
-  const counts = sections.map(section => ({ key: section.key, label: section.short, title: section.title, count: section.count, count_label: section.count_label }));
+  const counts = sections.map(section => ({ key: section.key, tone: toneOf(section), label: section.short, title: section.title, count: section.count, count_label: section.count_label }));
   const ems = Math.max(...counts.map(entry => textEms(entry.count_label)));
   const n = counts.length;
   const half = Math.ceil(n / 2);
@@ -375,7 +386,7 @@ function transform(input) {
     listed: groups.reduce((sum, group) => sum + group.items.length, 0),
     // The lead: the single most pressing item, with what to do about it.
     next: lead ? {
-      kind: lead.kind, action: lead.action, needs_you: lead.tier < 6, reason: lead.reason,
+      kind: lead.kind, tone: LEAD_TONES[lead.action] || 'blue', action: lead.action, needs_you: lead.tier < 6, reason: lead.reason,
       // The framework's multi-line clamp lets too much through on TRMNL X, so
       // the headline and the line under it are also cut to what their lines hold.
       title: shorten(lead.title, LEAD_TITLE), middle: shorten(lead.title, LEAD_MIDDLE), brief: shorten(lead.title, LEAD_BRIEF),
@@ -467,6 +478,13 @@ function ownSort(query) {
 // A row as the board draws it. g is the state's glyph (an index into STATES)
 // and level its weight: 2 broken, 1 the reader's move, 0 waiting on others.
 // where sits in its own column in the full view; meta is a second line.
+// A custom section takes the hue of what it holds; a mixed one stays black.
+function toneOf(section) {
+  if (TONES[section.key]) return TONES[section.key];
+  const kinds = new Set(section.items.map(item => item.kind));
+  return kinds.size === 1 ? (kinds.has('pr') ? 'green' : 'blue') : '';
+}
+
 function boardRow(item, details, grouping) {
   let key = item.kind === 'pr' ? 'open' : 'issue';
   const asked = (item.found || [item.section]).includes('reviews');

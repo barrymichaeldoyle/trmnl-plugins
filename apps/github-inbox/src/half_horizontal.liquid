@@ -8,7 +8,7 @@
 <div class="layout layout--col layout--stretch-x {% if message_title != blank or show_list == false %}layout--center-y{% else %}layout--top{% endif %} gap--small{{ appearance_class }}" data-appearance="{{ appearance }}" data-inbox="true">
   {% if status == 'ok' and all_clear %}
     <div class="flex flex--row flex--center gap h--full w--full">
-      <img class="image no-shrink w--16 h--16 lg:w--24 lg:h--24" src="{{ clear_uri }}" alt="">
+      <img class="image no-shrink w--16 h--16 lg:w--24 lg:h--24" src="{{ clear_uri }}" data-clear="true" alt="">
       <div class="flex flex--col flex--left">
         <span class="value value--base lg:value--large">All clear</span>
         <span class="label lg:label--large">Nothing is waiting for you on GitHub.</span>
@@ -23,30 +23,30 @@
     <div class="grid {{ tiles.half_horizontal.grid }} gap w--full" data-figures="true">
       {% for entry in counts %}
         <div class="flex flex--col flex--left" data-count="{{ entry.key }}">
-          <span class="value {{ tiles.half_horizontal.value }} value--tnums" data-figure="true">{{ entry.count_label }}</span>
+          <span class="value {{ tiles.half_horizontal.value }} value--tnums" data-figure="true" data-tone="{{ entry.tone }}">{{ entry.count_label }}</span>
           <span class="label lg:label--large w--full" data-clamp="1">{{ entry.label | escape }}</span>
         </div>
       {% endfor %}
     </div>
   {% elsif solo %}
-    <div class="flex flex--col flex--left gap--xsmall p--3 lg:p--4 rounded {{ lead_box }} w--full no-shrink grow flex--center-y" data-lead="true">
+    <div class="flex flex--col flex--left gap--xsmall p--3 lg:p--4 rounded {{ lead_box }} w--full no-shrink grow flex--center-y" data-lead="true" data-tone="{{ next.tone }}"{% unless next.needs_you %} data-quiet="true"{% endunless %}>
         <div class="flex flex--row flex--center-y gap--small w--full">
-          <span class="label lg:label--large {{ lead_kicker }} no-shrink">{{ next.action | upcase | escape }}</span>
-          <img class="image no-shrink w--4 h--4 lg:w--6 lg:h--6" src="{{ lead_mark }}" alt="">
+          <span class="label lg:label--large {{ lead_kicker }} no-shrink" data-kicker="true">{{ next.action | upcase | escape }}</span>
+          <img class="image no-shrink w--4 h--4 lg:w--6 lg:h--6" src="{{ lead_mark }}" data-mark="true" alt="">
           <div class="flex w--full"><span class="label label--small lg:label--base w--full" data-clamp="1">{{ next.where_short | escape }}</span></div>
-          <span class="label lg:label--large no-shrink">{{ next.since_text }}</span>
+          <span class="label lg:label--large no-shrink" data-since="true">{{ next.since_text }}</span>
         </div>
         <span class="title title--large lg:title--xlarge w--full" data-small="title title--small w--full" data-clamp="2">{{ next.title | escape }}</span>
         <span class="label label--small lg:label--base w--full" data-spare="1" data-clamp="1">{{ next.detail | escape }}</span>
       </div>
   {% elsif next %}
     <div class="grid grid--cols-2 portrait:grid--cols-1 gap w--full">
-      <div class="flex flex--col flex--left gap--xsmall p--3 lg:p--4 rounded {{ lead_box }} w--full no-shrink" data-lead="true">
+      <div class="flex flex--col flex--left gap--xsmall p--3 lg:p--4 rounded {{ lead_box }} w--full no-shrink" data-lead="true" data-tone="{{ next.tone }}"{% unless next.needs_you %} data-quiet="true"{% endunless %}>
         <div class="flex flex--row flex--center-y gap--small w--full">
-          <span class="label lg:label--large {{ lead_kicker }} no-shrink">{{ next.action | upcase | escape }}</span>
-          <img class="image no-shrink w--4 h--4 lg:w--6 lg:h--6" src="{{ lead_mark }}" alt="">
+          <span class="label lg:label--large {{ lead_kicker }} no-shrink" data-kicker="true">{{ next.action | upcase | escape }}</span>
+          <img class="image no-shrink w--4 h--4 lg:w--6 lg:h--6" src="{{ lead_mark }}" data-mark="true" alt="">
           <div class="flex w--full"><span class="label label--small lg:label--base w--full" data-clamp="1">{{ next.where_short | escape }}</span></div>
-          <span class="label lg:label--large no-shrink">{{ next.since_text }}</span>
+          <span class="label lg:label--large no-shrink" data-since="true">{{ next.since_text }}</span>
         </div>
         <div class="flex w--full portrait:hidden"><span class="title lg:title--large w--full" data-small="title title--small w--full" data-clamp="2">{{ next.brief | escape }}</span></div>
         <div class="hidden portrait:flex w--full"><span class="title lg:title--large w--full" data-small="title title--small w--full" data-clamp="2">{{ next.title | escape }}</span></div>
@@ -55,7 +55,7 @@
       <div class="grid gap--small w--full {{ c.grid }}" data-k="grid" data-board="true" data-fit="{{ fit.half_horizontal | json | escape }}">
         {% for item in queue %}
           <div class="{{ visibility[item.v[0]] }}" data-row="true"><div class="flex flex--row flex--center-y gap--small w--full">
-            <div class="flex flex--row flex--center-y flex--left no-shrink{% if item.level > 0 %} bg--black rounded--xsmall{% endif %}{% if item.level == 1 %} p--0.5{% endif %} {{ c.chip }}" data-k="chip">
+            <div class="flex flex--row flex--center-y flex--left no-shrink{% if item.level > 0 %} bg--black rounded--xsmall{% endif %}{% if item.level == 1 %} p--0.5{% endif %} {{ c.chip }}" data-k="chip"{% if item.level > 0 %} data-state="{{ item.g }}"{% endif %}>
                   <div class="flex flex--row flex--center-y flex--left gap--xsmall{% if item.level == 1 %} bg--white rounded--xsmall w--full{% endif %}">
                     <img class="image no-shrink {% if item.level == 1 %}{{ c.inner }}{% else %}{{ c.glyph }}{% endif %}" data-k="{% if item.level == 1 %}inner{% else %}glyph{% endif %}" src="{{ glyphs[item.g] }}" alt="{{ item.word | escape }}">
                     <span class="label{% if item.level == 2 %} text--white{% endif %} pr--1 {{ c.side }} {{ c.word }}" data-k="side word">{{ item.word | escape }}</span>
@@ -71,7 +71,7 @@
     <div class="grid gap--small w--full {{ c.grid }}" data-k="grid" data-board="true" data-fit="{{ fit.half_horizontal | json | escape }}">
         {% for item in queue %}
           <div class="{{ visibility[item.v[0]] }}" data-row="true"><div class="flex flex--row flex--center-y gap--small w--full">
-            <div class="flex flex--row flex--center-y flex--left no-shrink{% if item.level > 0 %} bg--black rounded--xsmall{% endif %}{% if item.level == 1 %} p--0.5{% endif %} {{ c.chip }}" data-k="chip">
+            <div class="flex flex--row flex--center-y flex--left no-shrink{% if item.level > 0 %} bg--black rounded--xsmall{% endif %}{% if item.level == 1 %} p--0.5{% endif %} {{ c.chip }}" data-k="chip"{% if item.level > 0 %} data-state="{{ item.g }}"{% endif %}>
                   <div class="flex flex--row flex--center-y flex--left gap--xsmall{% if item.level == 1 %} bg--white rounded--xsmall w--full{% endif %}">
                     <img class="image no-shrink {% if item.level == 1 %}{{ c.inner }}{% else %}{{ c.glyph }}{% endif %}" data-k="{% if item.level == 1 %}inner{% else %}glyph{% endif %}" src="{{ glyphs[item.g] }}" alt="{{ item.word | escape }}">
                     <span class="label{% if item.level == 2 %} text--white{% endif %} pr--1 {{ c.side }} {{ c.word }}" data-k="side word">{{ item.word | escape }}</span>
