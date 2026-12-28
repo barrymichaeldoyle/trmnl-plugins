@@ -1,10 +1,7 @@
 {%- comment -%}
-  A narrow column: the lead on top, then the board in one column with the
-  repository under each title.
+  A narrow column: the same board with the repository under each title.
 {%- endcomment -%}
 {%- assign c = cls.half_vertical -%}
-{%- comment -%}A dark half or quadrant is already reversed, so its lead is outlined instead.{%- endcomment -%}
-{%- if appearance == 'dark' -%}{%- assign lead_box = 'outline' -%}{%- endif -%}
 <div class="layout layout--col layout--stretch-x {% if message_title != blank or show_list == false %}layout--center-y{% else %}layout--top{% endif %} gap--small{{ appearance_class }}" data-appearance="{{ appearance }}" data-inbox="true">
   {% if status == 'ok' and all_clear %}
     <div class="flex flex--col flex--center gap--small h--full w--full">
@@ -27,25 +24,13 @@
       {% endfor %}
     </div>
   {% else %}
-    {% if next %}
-      <div class="flex flex--col flex--left gap--small p--3 lg:p--4 rounded {{ lead_box }} w--full no-shrink{% if solo %} grow flex--center-y{% endif %}" data-lead="true"{% if next.broken %} data-broken="true"{% endif %}{% unless next.needs_you %} data-quiet="true"{% endunless %}>
-        <div class="flex flex--row flex--center-y gap--small w--full">
-          <span class="label lg:label--large {{ lead_kicker }} no-shrink" data-kicker="true">{{ next.action | upcase | escape }}</span>
-          <span class="label label--small lg:label--base w--full" data-clamp="1">{{ next.where_short | escape }}</span>
-          <span class="label lg:label--large no-shrink" data-since="true">{{ next.since_text }}</span>
-        </div>
-        <span class="title {% if solo %}title--xlarge lg:title--xxlarge{% else %}lg:title--xlarge{% endif %} w--full" data-small="title w--full" data-clamp="{% if solo %}6{% else %}3{% endif %}">{% if solo %}{{ next.title | escape }}{% else %}{{ next.middle | escape }}{% endif %}</span>
-        <span class="label label--small lg:label--base w--full" data-spare="1" data-clamp="{% if solo %}3{% else %}1{% endif %}">{{ next.detail | escape }}</span>
-      </div>
-    {% endif %}
-    {% unless solo %}
-    <div class="flex flex--col flex--stretch-x gap--small w--full" data-board="true" data-fit="{{ fit.half_vertical | json | escape }}">
+    <div class="grid gap--small w--full {{ c.board }}" data-k="board" data-board="true" data-fit="{{ fit.half_vertical | json | escape }}">
       {% for group in groups %}{% if group.emit > 0 %}
         <div class="{{ visibility[group.head_half_vertical] }}" data-group="true"><div class="flex flex--col flex--stretch-x gap--xsmall w--full">
           {% if group.heading != blank %}<span class="label bg--black text--white rounded--xsmall px--2 py--0.5 w--full {{ c.side }}" data-k="side" data-group-header="true" data-clamp="1">{{ group.heading | upcase | escape }}{% if group.count_label != blank %} · {{ group.count_label }}{% endif %}</span>{% endif %}
           <div class="grid gap--small w--full {{ c.grid }}" data-k="grid">
             {% for item in group.items limit: group.emit %}
-              <div class="{{ visibility[item.v[1]] }}" data-row="true"><div class="flex flex--row flex--center-y gap--small w--full">
+              <div class="{{ visibility[item.v[2]] }}" data-row="true"><div class="flex flex--row flex--center-y gap--small w--full {{ c.line }}" data-k="line">
                 <div class="flex flex--row flex--center-y flex--left no-shrink{% if item.level > 0 %} bg--black rounded--xsmall{% endif %}{% if item.level == 1 %} p--0.5{% endif %} {{ c.chip }}" data-k="chip"{% if item.level > 0 %} data-state="{{ item.g }}"{% endif %}>
                   <div class="flex flex--row flex--center-y flex--left gap--xsmall{% if item.level == 1 %} bg--white rounded--xsmall w--full{% endif %}">
                     <img class="image no-shrink {% if item.level == 1 %}{{ c.inner }}{% else %}{{ c.glyph }}{% endif %}" data-k="{% if item.level == 1 %}inner{% else %}glyph{% endif %}" src="{{ glyphs[item.g] }}" alt="{{ item.word | escape }}">
@@ -63,7 +48,6 @@
         </div></div>
       {% endif %}{% endfor %}
     </div>
-    {% endunless %}
   {% endif %}
 </div>
 <div class="title_bar{{ appearance_class }}" data-appearance="{{ appearance }}">

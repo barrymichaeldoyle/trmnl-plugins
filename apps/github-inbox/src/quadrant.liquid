@@ -1,10 +1,7 @@
 {%- comment -%}
-  A postcard: the lead, one line of totals, and as much of the queue as the
-  screen has room for.
+  The same board at its smallest: state, title and age.
 {%- endcomment -%}
 {%- assign c = cls.quadrant -%}
-{%- comment -%}A dark half or quadrant is already reversed, so its lead is outlined instead.{%- endcomment -%}
-{%- if appearance == 'dark' -%}{%- assign lead_box = 'outline' -%}{%- endif -%}
 <div class="layout layout--col layout--stretch-x {% if message_title != blank or show_list == false %}layout--center-y{% else %}layout--top{% endif %} gap--small{{ appearance_class }}" data-appearance="{{ appearance }}" data-inbox="true">
   {% if status == 'ok' and all_clear %}
     <div class="flex flex--row flex--center gap h--full w--full">
@@ -29,35 +26,29 @@
       {% endfor %}
     </div>
   {% else %}
-    {% if next %}
-      <div class="flex flex--col flex--left gap--xsmall p--3 lg:p--4 rounded {{ lead_box }} w--full no-shrink{% if solo %} grow flex--center-y{% endif %}" data-lead="true"{% if next.broken %} data-broken="true"{% endif %}{% unless next.needs_you %} data-quiet="true"{% endunless %}>
-        <div class="flex flex--row flex--center-y gap--small w--full">
-          <span class="label lg:label--large {{ lead_kicker }} no-shrink" data-kicker="true">{{ next.action | upcase | escape }}</span>
-          <img class="image no-shrink w--4 h--4 lg:w--6 lg:h--6 portrait:hidden lg:portrait:flex" src="{{ lead_mark }}" data-mark="true" alt="">
-          <div class="flex w--full"><span class="label label--small lg:label--base w--full portrait:hidden lg:portrait:flex" data-clamp="1">{{ next.where_short | escape }}</span></div>
-          <span class="label lg:label--large no-shrink" data-since="true">{{ next.since_text }}</span>
-        </div>
-        <span class="title {% if solo %}title--large lg:title--xlarge{% else %}lg:title--large{% endif %} w--full" data-small="title title--small w--full" data-clamp="2">{{ next.brief | escape }}</span>
-        <span class="label label--small lg:label--base w--full" data-spare="1" data-clamp="1">{{ next.detail | escape }}</span>
-      </div>
-      <span class="label label--small lg:label--base w--full no-shrink" data-spare="2" data-clamp="1">{% if solo and incomplete %}Some sections failed{% elsif solo %}Nothing else is waiting{% else %}{{ needs_label }}{% endif %}{% for entry in counts %} · {{ entry.label | escape }} {{ entry.count_label }}{% endfor %}</span>
-    {% endif %}
-    {% unless solo %}
-      <div class="grid gap--small w--full {{ c.grid }}" data-k="grid" data-board="true" data-fit="{{ fit.quadrant | json | escape }}">
-        {% for item in queue %}
-          <div class="{{ visibility[item.v[1]] }}" data-row="true"><div class="flex flex--row flex--center-y gap--small w--full">
-            <div class="flex flex--row flex--center-y flex--left no-shrink{% if item.level > 0 %} bg--black rounded--xsmall{% endif %}{% if item.level == 1 %} p--0.5{% endif %} {{ c.chip }}" data-k="chip"{% if item.level > 0 %} data-state="{{ item.g }}"{% endif %}>
+    <div class="grid gap--small w--full {{ c.board }}" data-k="board" data-board="true" data-fit="{{ fit.quadrant | json | escape }}">
+      {% for group in groups %}{% if group.emit > 0 %}
+        <div class="{{ visibility[group.head_quadrant] }}" data-group="true"><div class="flex flex--col flex--stretch-x gap--xsmall w--full">
+          {% if group.heading != blank %}<span class="label bg--black text--white rounded--xsmall px--2 py--0.5 w--full {{ c.side }}" data-k="side" data-group-header="true" data-clamp="1">{{ group.heading | upcase | escape }}{% if group.count_label != blank %} · {{ group.count_label }}{% endif %}</span>{% endif %}
+          <div class="grid gap--small w--full {{ c.grid }}" data-k="grid">
+            {% for item in group.items limit: group.emit %}
+              <div class="{{ visibility[item.v[3]] }}" data-row="true"><div class="flex flex--row flex--center-y gap--small w--full {{ c.line }}" data-k="line">
+                <div class="flex flex--row flex--center-y flex--left no-shrink{% if item.level > 0 %} bg--black rounded--xsmall{% endif %}{% if item.level == 1 %} p--0.5{% endif %} {{ c.chip }}" data-k="chip"{% if item.level > 0 %} data-state="{{ item.g }}"{% endif %}>
                   <div class="flex flex--row flex--center-y flex--left gap--xsmall{% if item.level == 1 %} bg--white rounded--xsmall w--full{% endif %}">
                     <img class="image no-shrink {% if item.level == 1 %}{{ c.inner }}{% else %}{{ c.glyph }}{% endif %}" data-k="{% if item.level == 1 %}inner{% else %}glyph{% endif %}" src="{{ glyphs[item.g] }}" alt="{{ item.word | escape }}">
                     <span class="label{% if item.level == 2 %} text--white{% endif %} pr--1 {{ c.side }} {{ c.word }}" data-k="side word">{{ item.word | escape }}</span>
                   </div>
                 </div>
-            <span class="w--full {{ c.title }}" data-k="title" data-clamp="1">{{ item.title | escape }}</span>
-            {% if item.age != blank %}<span class="label{% if item.fresh %} label--inverted{% endif %} no-shrink {{ c.side }}" data-k="side">{{ item.age }}</span>{% endif %}
-          </div></div>
-        {% endfor %}
-      </div>
-    {% endunless %}
+                <div class="flex flex--col flex--left w--full">
+                  <span class="w--full {{ c.title }}" data-k="title" data-clamp="1">{{ item.title | escape }}</span>
+                </div>
+                {% if item.age != blank %}<span class="label{% if item.fresh %} label--inverted{% endif %} no-shrink {{ c.side }}" data-k="side">{{ item.age }}</span>{% endif %}
+              </div></div>
+            {% endfor %}
+          </div>
+        </div></div>
+      {% endif %}{% endfor %}
+    </div>
   {% endif %}
 </div>
 <div class="title_bar{{ appearance_class }}" data-appearance="{{ appearance }}">

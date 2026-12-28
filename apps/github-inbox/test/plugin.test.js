@@ -110,10 +110,10 @@ test('incoming pull requests are other people\'s in your repositories, or in the
   assert.deepEqual(await queries({ incoming: 'off' }), others);
 });
 
-test('what matters most and recent activity are offered with assigned first and a day as the defaults', async () => {
+test('what comes first and recent activity are offered with assigned first and a day as the defaults', async () => {
   const field = name => plugin.settings.custom_fields.find(entry => entry.keyname === name);
   const values = name => field(name).options.map(option => String(Object.values(option)[0]));
-  assert.equal(field('priority').name, 'What matters most');
+  assert.equal(field('priority').name, 'What comes first');
   assert.equal(field('priority').default, 'assigned');
   assert.deepEqual(values('priority'), ['assigned', 'reviews', 'mine']);
   assert.equal(field('highlight').name, 'Mark recent activity');
@@ -200,116 +200,49 @@ test('every fixture renders all four views with framework markup only', async ()
         assert.ok(!/\s(?:width|height|color|bgcolor|align)\s*=|<(?:font|center|link|iframe)\b/i.test(body), where);
         // The transform's class lists arrive whole: no empty or dangling responsive prefix.
         for (const [, classes] of body.matchAll(/\sclass="([^"]*)"/g)) assert.ok(classes.split(/\s+/).filter(Boolean).every(name => /^(?:(?:sm|md|lg|portrait|landscape):)*[a-z][a-z0-9_]*(?:-{1,2}[a-z0-9.]+)*$/.test(name)), `${where}: ${classes}`);
-        // A list screen draws exactly one of: the lead, the board, or both; messages and counts draw neither.
-        const lead = count(body, 'data-lead="true"');
+        // A screen draws the board, the counts or a message.
         const board = count(body, 'data-board="true"');
-        assert.ok(lead <= 1 && board <= 1, where);
-        if (/data-count=/.test(body)) assert.equal(lead + board, 0, where);
+        assert.ok(board <= 1, where);
+        if (/data-count=/.test(body)) assert.equal(board, 0, where);
       }
     }
   }
   const render = (view, fixture, fields = {}) => renderView(plugin, view, { data: plugin.fixtures[fixture], fields, ...previewTiming(plugin, fixture) });
   const rows = html => count(html, 'data-row="true"');
-  // Full: the lead, then the board under its headings. Section counts sit on the headings now.
+  const order = (html, texts) => { const at = texts.map(text => html.indexOf(text)); assert.ok(at.every((place, index) => place > 0 && (index === 0 || place > at[index - 1])), String(at)); };
+  // Every view draws the sections in order, each under its heading with its count, latest item first. No item is singled out.
+  for (const view of views) {
+    const html = await render(view, 'inbox');
+    order(html, ['ASSIGNED TO YOU · 3', 'Bookings made at midnight UTC land on the wrong day', 'Search ignores words with apostrophes', 'YOUR PULL REQUESTS · 4', 'Paginate the availability endpoint', 'Export a week of notes as one Markdown file',
+      'REVIEW REQUESTS · 3', 'Cache tile lookups behind a read-through layer', 'OPEN ISSUES · 2', 'Export loses the tags on archived notes', 'INCOMING PULL REQUESTS · 2', 'Sort the tag list alphabetically']);
+    assert.equal(count(html, 'data-group-header="true"'), 5, view);
+    assert.equal(rows(html), 14, view);
+    assert.equal(count(html, 'Bookings made at midnight UTC land on the wrong day'), 1, view);
+    assert.ok(!html.includes('data-count='), view);
+    // A request for your review is drawn as one even though its checks are failing.
+    assert.deepEqual([count(html, 'alt="REVIEW"'), count(html, 'alt="FAILING"')], [3, 0], view);
+    // The quadrant is too narrow for the repository.
+    assert.equal(html.includes('>harbor-api</span>'), view !== 'quadrant', view);
+    order(await render(view, 'inbox', { priority: 'reviews' }), ['REVIEW REQUESTS · 3', 'YOUR PULL REQUESTS · 4', 'ASSIGNED TO YOU · 3', 'OPEN ISSUES · 2', 'INCOMING PULL REQUESTS · 2']);
+    order(await render(view, 'inbox', { priority: 'mine' }), ['YOUR PULL REQUESTS · 4', 'ASSIGNED TO YOU · 3', 'REVIEW REQUESTS · 3']);
+  }
   const full = await render('full', 'inbox');
-  // By default the most recently updated assigned item leads.
-  for (const text of ['data-lead="true"', '>ASSIGNED</span>', 'northwind/harbor-api #1198', 'Bookings made at midnight UTC land on the wrong day', 'Opened by ines-r · 9 comments · bug · priority', '>3h ago</span>', '>UPDATED</span>',
-    'ASSIGNED TO YOU · 3', 'YOUR PULL REQUESTS · 4', 'REVIEW REQUESTS · 3', 'OPEN ISSUES · 2', 'INCOMING PULL REQUESTS · 2', 'Paginate the availability endpoint', 'Export loses the tags on archived notes', 'Write the import guide', 'Sort the tag list alphabetically',
-    '>harbor-api</span>', '>1h</span>', 'alt="CHANGES"', 'alt="APPROVED"', 'alt="ISSUE"', 'alt="REVIEW"', '>REVIEW</span>',
-    // Thirteen rows under five headings are more than either landscape screen holds in one column.
-    'grid--cols-2 portrait:grid--cols-1 lg:grid--cols-2 lg:portrait:grid--cols-1', 'marlowe · Updated 16:00']) assert.ok(full.includes(text), text);
-  assert.equal(count(full, 'data-lead="true"'), 1);
-  assert.equal(count(full, 'data-group-header="true"'), 5);
-  assert.equal(rows(full), 13);
-  // A request for your review is drawn as one even though its checks are failing: all three requests are, and nothing else is.
-  assert.equal(count(full, 'alt="REVIEW"'), 3);
-  assert.equal(count(full, 'alt="FAILING"'), 0);
-  // The sections are drawn in the order of what matters most, open issues and incoming pull requests after them.
-  const order = (html, texts) => texts.map(text => html.indexOf(text));
-  const drawn = order(full, ['ASSIGNED TO YOU · 3', 'YOUR PULL REQUESTS · 4', 'REVIEW REQUESTS · 3', 'OPEN ISSUES · 2', 'INCOMING PULL REQUESTS · 2']);
-  assert.ok(drawn.every((at, index) => at > 0 && (index === 0 || at > drawn[index - 1])), String(drawn));
-  // The lead is not repeated on the board, and the reverse panel says it is waiting on the reader.
-  assert.equal(count(full, 'Bookings made at midnight UTC land on the wrong day'), 1);
-  assert.equal(count(full, 'Return 409 when a booking overlaps an existing hold'), 1);
-  // Review requests first: the most recently updated request from a person leads, and the sections change places.
-  const reviewsFirst = await render('full', 'inbox', { priority: 'reviews' });
-  for (const text of ['>REVIEW</span>', 'northwind/atlas #482', 'priya-n is waiting for your review · 3 comments · performance', 'Bookings made at midnight UTC land on the wrong day', 'Return 409 when a booking overlaps an existing hold']) assert.ok(reviewsFirst.includes(text), text);
-  assert.equal(count(reviewsFirst, 'Cache tile lookups behind a read-through layer'), 1);
-  // The lead's glyph is not drawn; the two requests left on the board are.
-  assert.deepEqual([count(reviewsFirst, 'alt="REVIEW"'), count(reviewsFirst, 'alt="FAILING"')], [2, 0]);
-  const swapped = order(reviewsFirst, ['REVIEW REQUESTS · 3', 'YOUR PULL REQUESTS · 4', 'ASSIGNED TO YOU · 3', 'OPEN ISSUES · 2', 'INCOMING PULL REQUESTS · 2']);
-  assert.ok(swapped.every((at, index) => at > 0 && (index === 0 || at > swapped[index - 1])), String(swapped));
-  assert.equal(rows(reviewsFirst), 13);
-  const yoursFirst = await render('full', 'inbox', { priority: 'mine' });
-  for (const text of ['>MAKE CHANGES</span>', 'northwind/harbor-api #1209', 'A reviewer asked for changes on your pull request · 6 comments']) assert.ok(yoursFirst.includes(text), text);
-  const moved = order(yoursFirst, ['YOUR PULL REQUESTS · 4', 'ASSIGNED TO YOU · 3', 'REVIEW REQUESTS · 3', 'OPEN ISSUES · 2', 'INCOMING PULL REQUESTS · 2']);
-  assert.ok(moved.every((at, index) => at > 0 && (index === 0 || at > moved[index - 1])), String(moved));
-  assert.match(full, /rounded inverse bg--canvas [^"]*" data-lead="true"/);
-  assert.ok(!full.includes('data-count='));
-  // Counts only: figures, no lead and no board.
+  for (const text of ['>1h</span>', 'alt="CHANGES"', 'alt="APPROVED"', 'alt="ISSUE"', '>REVIEW</span>', 'marlowe · Updated 16:00']) assert.ok(full.includes(text), text);
+  // Counts only: figures and no board.
   const counts = await render('full', 'inbox', { layout: 'counts' });
-  assert.ok(!counts.includes('Paginate the availability endpoint') && !counts.includes('data-lead=') && !counts.includes('data-board='));
+  assert.ok(!counts.includes('Paginate the availability endpoint') && !counts.includes('data-board='));
   assert.equal(count(counts, 'data-count='), 5);
   for (const text of ['data-count="reviews"', 'data-count="issues"', 'data-count="incoming"', 'Review requests', 'Your pull requests', 'Assigned to you', 'Open issues', 'Incoming pull requests']) assert.ok(counts.includes(text), text);
   assert.deepEqual([...counts.matchAll(/data-count="([a-z_0-9]+)"/g)].map(([, key]) => key), ['assigned', 'mine', 'reviews', 'issues', 'incoming']);
   assert.deepEqual([...(await render('full', 'inbox', { layout: 'counts', priority: 'reviews' })).matchAll(/data-count="([a-z_0-9]+)"/g)].map(([, key]) => key), ['reviews', 'mine', 'assigned', 'issues', 'incoming']);
-  // List only: no lead, so its item is a row again.
-  const list = await render('full', 'inbox', { layout: 'list' });
-  assert.ok(!list.includes('data-count=') && !list.includes('data-lead='));
-  assert.ok(list.includes('ASSIGNED TO YOU · 3') && list.includes('Bookings made at midnight UTC land on the wrong day') && list.includes('REVIEW REQUESTS · 3') && list.includes('OPEN ISSUES · 2'));
-  assert.deepEqual([count(list, 'alt="REVIEW"'), count(list, 'alt="FAILING"')], [3, 0]);
-  assert.equal(rows(list), 14);
   // Elsewhere a pull request's trouble is drawn: the busy inbox has failing checks outside its review requests.
-  assert.ok((await render('full', 'busy', { layout: 'list' })).includes('alt="FAILING"'));
-  // The small views draw the queue; the quadrant adds one line of totals.
-  const quadrant = await render('quadrant', 'inbox');
-  for (const text of ['data-lead="true"', '>ASSIGNED</span>', 'harbor-api #1198', '>Bookings made at midnight UTC land on the...</span>', '>Opened by ines-r · 9 comments · bug · priority</span>', '10 more need you · Assigned 3 · Your PRs 4 · Reviews 3 · Issues 2 · Incoming 2', 'alt="ASSIGNED"', 'alt="INCOMING"', 'alt="ISSUE"',
-    'Cache tile lookups behind a read-through layer']) assert.ok(quadrant.includes(text), text);
-  assert.ok(!quadrant.includes('Bookings made at midnight UTC land on the wrong day'));
-  assert.ok(!quadrant.includes('data-group-header='));
-  assert.equal(rows(quadrant), 13);
-  // The queue is in priority order: what is assigned, your stuck and approved pull requests, people's review requests, a person's incoming
-  // pull request and new issue, the bots', then what is not waiting on the reader, the issue they opened themselves last.
-  const queued = order(quadrant, ['Search ignores words with apostrophes', 'Document the tile cache settings', 'Paginate the availability endpoint', 'Export a week of notes as one Markdown file', 'Cache tile lookups behind a read-through layer',
-    'Return 409 when a booking overlaps an existing hold', 'Sort the tag list alphabetically', 'Export loses the tags on archived notes', 'Bump the map renderer to 4.2', 'Bump the Markdown parser to 3.1', 'Replace the hand-rolled debounce in the search box',
-    'Add the high-contrast palette', 'Write the import guide']);
-  assert.ok(queued.every((at, index) => at > 0 && (index === 0 || at > queued[index - 1])), String(queued));
-  assert.ok((await render('quadrant', 'inbox', { priority: 'reviews' })).includes('10 more need you · Reviews 3 · Your PRs 4 · Assigned 3 · Issues 2 · Incoming 2'));
-  // One page of a longer section makes the figure a lower bound.
-  assert.ok((await render('quadrant', 'busy')).includes('88+ more need you · Assigned 12 · Your PRs 27 · Reviews 14 · Mentions 143 · Issues 1.2K · Incoming 16 · Custom 8 · Custom 2 6'));
+  assert.ok((await render('full', 'busy')).includes('alt="FAILING"'));
   const byRepository = await render('full', 'busy', { group_by: 'repository' });
   // So are the repository figures, which are counted from the rows that came back.
   const figures = [...markup(byRepository).matchAll(/>([A-Z][A-Z0-9-]*) · (\d+\+?)</g)].map(([, repo, figure]) => [repo, figure]);
-  assert.deepEqual(figures, [['DESIGN-TOKENS', '18+'], ['HARBOR-API', '19+'], ['TILEKIT', '18+'], ['INTERNAL-DEVELOPER-PLATFORM-DOCS', '19+'], ['ATLAS', '19+'], ['FIELDNOTES', '17+']]);
+  assert.deepEqual(figures, [['FIELDNOTES', '17+'], ['DESIGN-TOKENS', '18+'], ['HARBOR-API', '19+'], ['TILEKIT', '18+'], ['INTERNAL-DEVELOPER-PLATFORM-DOCS', '19+'], ['ATLAS', '19+']]);
   // Every one of the 110 rows that came back is counted once.
   assert.equal(figures.reduce((sum, [, figure]) => sum + parseInt(figure, 10), 0), 110);
-  const strip = await render('half_horizontal', 'inbox');
-  assert.ok(strip.includes('data-lead="true"') && strip.includes('grid grid--cols-2 portrait:grid--cols-1 gap w--full') && !strip.includes('data-group-header='));
-  // The strip's lead is half as wide in landscape, so it carries the headline twice: short for landscape, whole for portrait.
-  assert.ok(strip.includes('<div class="flex w--full portrait:hidden"><span class="title lg:title--large w--full" data-small="title title--small w--full" data-clamp="2">Bookings made at midnight UTC land on the...</span></div>'));
-  assert.ok(strip.includes('<div class="hidden portrait:flex w--full"><span class="title lg:title--large w--full" data-small="title title--small w--full" data-clamp="2">Bookings made at midnight UTC land on the wrong day</span></div>'));
-  assert.equal(rows(strip), 13);
-  assert.equal(rows(await render('half_horizontal', 'inbox', { layout: 'list' })), 14);
-  // The narrow column keeps the headings and moves the repository under each title.
-  const column = await render('half_vertical', 'inbox');
-  assert.equal(count(column, 'data-group-header="true"'), 5);
-  assert.ok(column.includes('data-lead="true"') && column.includes('>harbor-api</span>'));
-  // Its headline is the middle cut: this one fits whole, the busy fixture's does not.
-  assert.ok(column.includes('>Bookings made at midnight UTC land on the wrong day</span>'));
-  const headline = async (view, fields = {}) => /data-lead="true"[\s\S]*?<span class="title[^"]*"(?: data-small="[^"]*")? data-clamp="\d">([^<]*)<\/span>/.exec(await render(view, 'busy', fields))[1];
-  // The busy inbox leads with the assigned issue updated an hour ago: 'Handle a timezone change while the booking form is open without losing what the customer typed'.
-  assert.equal(await headline('half_vertical'), 'Handle a timezone change while the booking form is...');
-  assert.equal(await headline('quadrant'), 'Handle a timezone change while the...');
-  assert.equal(await headline('half_horizontal'), 'Handle a timezone change while the...');
-  assert.ok((await render('full', 'busy')).includes('>Handle a timezone change while the booking form is open without losing what...</span>'));
-  for (const view of views) assert.ok((await render(view, 'busy')).includes('>Opened by devon-w · good first issue · help wanted</span>'), view);
-  // With review requests first it leads with the request updated an hour ago.
-  const reviewing = { priority: 'reviews' };
-  assert.equal(await headline('half_vertical', reviewing), 'Speed up cold starts by loading the route table...');
-  assert.equal(await headline('quadrant', reviewing), 'Speed up cold starts by loading the route...');
-  assert.equal(await headline('half_horizontal', reviewing), 'Speed up cold starts by loading the route...');
-  assert.ok((await render('full', 'busy', reviewing)).includes('>Speed up cold starts by loading the route table lazily instead of at import...</span>'));
-  for (const view of views) assert.ok((await render(view, 'busy', reviewing)).includes('>tobias-k is waiting for your review · Changes requested · backend · needs-triage</span>'), view);
   // The narrow views drop the account and time from the title bar in portrait; the wide ones keep them.
   for (const view of views) assert.equal((await render(view, 'inbox')).includes('<span class="instance portrait:hidden">marlowe · Updated 16:00</span>'), ['half_vertical', 'quadrant'].includes(view), view);
   for (const view of ['full', 'half_horizontal']) assert.ok((await render(view, 'inbox')).includes('<span class="instance">marlowe · Updated 16:00</span>'), view);
@@ -321,7 +254,7 @@ test('every fixture renders all four views with framework markup only', async ()
       const bar = failed.split('class="title_bar')[1];
       assert.ok(bar.includes('>Some sections failed · Updated 16:00</span>') && !bar.includes('marlowe'), `${view} ${name}`);
       assert.ok(!failed.includes('All clear'), `${view} ${name}`);
-      assert.equal(failed.includes('data-lead="true"'), name !== 'clear', `${view} ${name}`);
+      assert.equal(failed.includes('data-board="true"'), name !== 'clear', `${view} ${name}`);
     }
     // Nothing found and a section missing: the figures are shown, each a nought, rather than a blank view.
     const empty = markup(await renderView(plugin, view, { data: { ...plugin.fixtures.clear, errors: refused }, ...previewTiming(plugin, 'clear') }));
@@ -331,45 +264,26 @@ test('every fixture renders all four views with framework markup only', async ()
     assert.ok(bar.includes('marlowe · Updated 16:00') && !bar.includes('Some sections failed'), view);
   }
   // A row a screen has no room for is hidden there by the framework's display classes.
-  assert.ok(column.includes('class=" hidden portrait:flex lg:hidden lg:portrait:flex" data-row="true"'));
+  assert.ok((await render('half_vertical', 'inbox')).includes('class=" hidden portrait:flex lg:hidden lg:portrait:flex" data-row="true"'));
   // Details reach the rows: a second line in the full view, and the age only when asked for.
-  const detailed = await render('full', 'inbox', { layout: 'list', details: 'repo,owner,number,author,comments,labels' });
+  const detailed = await render('full', 'inbox', { details: 'repo,owner,number,author,comments,labels' });
   for (const text of ['>northwind/harbor-api #1209</span>', '>marlowe · 6 comments</span>', '>ines-r · 9 comments · bug · priority</span>']) assert.ok(detailed.includes(text), text);
   assert.ok(!detailed.includes('>1h</span>'));
-  // One item: the lead fills the view and no board is drawn.
+  // One item is a heading and a row.
   for (const view of views) {
-    const solo = await render(view, 'quiet');
-    assert.ok(solo.includes('data-lead="true"') && !solo.includes('data-board=') && rows(solo) === 0, view);
-    // Alone, only the quadrant is too small for the whole headline.
-    const short = view === 'quadrant';
-    assert.equal(solo.includes('>Cache tile lookups behind a read-through...</span>'), short, view);
-    assert.equal(solo.includes('>Cache tile lookups behind a read-through layer</span>'), !short, view);
-    assert.ok(solo.includes('>priya-n is waiting for your review · 3 comments · performance</span>'), view);
+    const quiet = await render(view, 'quiet');
+    assert.deepEqual([rows(quiet), count(quiet, 'data-group-header="true"')], [1, 1], view);
+    assert.ok(quiet.includes('REVIEW REQUESTS · 1') && quiet.includes('>Cache tile lookups behind a read-through layer</span>'), view);
   }
-  assert.ok((await render('full', 'quiet')).includes('Nothing else is waiting'));
-  assert.ok((await render('quadrant', 'quiet')).includes('Nothing else is waiting · Assigned 0 · Your PRs 0 · Reviews 1 · Issues 0 · Incoming 0'));
-  // An item that is not waiting on the reader leads in outline rather than reverse.
-  const calm = structuredClone(plugin.fixtures.quiet);
-  calm.data.mine = calm.data.reviews;
-  calm.data.reviews = { issueCount: 0, nodes: [] };
-  const outlined = await renderView(plugin, 'full', { data: calm, ...previewTiming(plugin, 'quiet') });
-  assert.match(outlined, /rounded outline [^"]*" data-lead="true"/);
-  assert.ok(outlined.includes('>IN REVIEW</span>') && outlined.includes('label--outline'));
   assert.ok((await render('quadrant', 'auth')).includes('connect GitHub again, or replace the token.'));
   assert.ok((await render('half_horizontal', 'no-token')).includes('Connect GitHub'));
   for (const view of views) {
     const clear = await render(view, 'clear');
-    assert.ok(clear.includes('All clear') && !clear.includes('data-lead=') && !clear.includes('data-board='), view);
+    assert.ok(clear.includes('All clear') && !clear.includes('data-board='), view);
   }
   assert.ok((await render('half_vertical', 'inbox', { appearance: 'dark' })).includes('inverse bg--canvas'));
   assert.ok((await render('half_vertical', 'inbox', { appearance: 'dark' })).includes('data-appearance="dark"'));
-  // A dark half or quadrant is already reversed, so its lead is outlined; a dark full view keeps the reverse panel.
-  for (const view of views) {
-    const dark = await render(view, 'inbox', { appearance: 'dark' });
-    assert.match(dark, view === 'full' ? /rounded inverse bg--canvas [^"]*" data-lead="true"/ : /rounded outline [^"]*" data-lead="true"/, view);
-    assert.match(await render(view, 'inbox'), /rounded inverse bg--canvas [^"]*" data-lead="true"/, view);
-  }
-  // Text from GitHub is escaped wherever it lands: the lead, its notes, the board and the queue.
+  // Text from GitHub is escaped wherever it lands.
   const hostile = structuredClone(plugin.fixtures.inbox);
   for (const section of ['reviews', 'mine', 'assigned', 'issues', 'incoming']) {
     for (const node of hostile.data[section].nodes) Object.assign(node, { title: `<img src=x onerror=alert(${node.number})> & co`, author: { login: '<b>eve</b>' }, labels: { nodes: [{ name: '"><i>tag</i>' }] }, repository: { nameWithOwner: 'acme/<u>app</u>' } });
@@ -381,21 +295,8 @@ test('every fixture renders all four views with framework markup only', async ()
       if (fields.layout !== 'counts') assert.ok(escaped.includes('&lt;img src=x onerror=alert(1217)&gt; &amp; co'), `${view} ${JSON.stringify(fields)}`);
     }
   }
-  const lead = markup(await renderView(plugin, 'full', { data: hostile, ...previewTiming(plugin, 'inbox') }));
-  // The most recently updated assigned item still leads.
-  for (const text of ['acme/&lt;u&gt;app&lt;/u&gt; #1198', '&lt;img src=x onerror=alert(1198)&gt; &amp; co', '>Opened by &lt;b&gt;eve&lt;/b&gt;']) assert.ok(lead.includes(text), text);
-  assert.match(lead, />Opened by &lt;b&gt;eve&lt;\/b&gt; · 9 comments · (?:&quot;|&#34;)&gt;&lt;i&gt;tag&lt;\/i&gt;</);
-  // Review requests first: every author is a person now, and the most recently updated request leads.
-  const asked = markup(await renderView(plugin, 'full', { data: hostile, fields: { priority: 'reviews' }, ...previewTiming(plugin, 'inbox') }));
-  for (const text of ['acme/&lt;u&gt;app&lt;/u&gt; #482', '&lt;img src=x onerror=alert(482)&gt; &amp; co', '&lt;b&gt;eve&lt;/b&gt; is waiting for your review']) assert.ok(asked.includes(text), text);
-  assert.match(asked, /is waiting for your review · 3 comments · (?:&quot;|&#34;)&gt;&lt;i&gt;tag&lt;\/i&gt;</);
-  // An incoming pull request leads when nothing else is there, and its author is escaped too.
-  const arriving = { data: { viewer: hostile.data.viewer, incoming: hostile.data.incoming } };
-  const arrived = markup(await renderView(plugin, 'full', { data: arriving, ...previewTiming(plugin, 'inbox') }));
-  for (const text of ['>NEW PR</span>', 'acme/&lt;u&gt;app&lt;/u&gt; #61', '>&lt;b&gt;eve&lt;/b&gt; opened a pull request · 1 comment · ']) assert.ok(arrived.includes(text), text);
-  // So does a new issue, and its author is escaped as well.
-  const reported = markup(await renderView(plugin, 'full', { data: { data: { viewer: hostile.data.viewer, issues: hostile.data.issues } }, ...previewTiming(plugin, 'inbox') }));
-  for (const text of ['>NEW ISSUE</span>', 'acme/&lt;u&gt;app&lt;/u&gt; #62', '>Opened by &lt;b&gt;eve&lt;/b&gt; · 1 comment · ']) assert.ok(reported.includes(text), text);
+  const detailedHostile = markup(await renderView(plugin, 'full', { data: hostile, fields: { group_by: 'repository', details: 'repo,owner,author,labels' }, ...previewTiming(plugin, 'inbox') }));
+  for (const text of ['ACME/&lt;U&gt;APP&lt;/U&gt;', '&lt;b&gt;eve&lt;/b&gt;', '&lt;i&gt;tag&lt;/i&gt;']) assert.ok(detailedHostile.includes(text), text);
 });
 
 test('a section with a count but no rows to list never leaves a view blank', async () => {
@@ -408,7 +309,7 @@ test('a section with a count but no rows to list never leaves a view blank', asy
       const text = html.split('<div class="title_bar')[0].replace(/<[^>]*>/g, '').trim();
       assert.notEqual(text, '', `${view} ${JSON.stringify(fields)} draws nothing above the title bar`);
       // With nothing to list the view shows the section's figure instead.
-      assert.ok(html.includes('data-count="assigned"') && />24<\/span>/.test(html) && !html.includes('data-board=') && !html.includes('data-lead='), `${view} ${JSON.stringify(fields)}`);
+      assert.ok(html.includes('data-count="assigned"') && />24<\/span>/.test(html) && !html.includes('data-board='), `${view} ${JSON.stringify(fields)}`);
     }
   }
 });
@@ -443,12 +344,12 @@ test('every board carries arrangements the fitting script can read, built from f
           // The last one-column arrangement without state words is the fallback for the narrowest screen.
           assert.ok(plan.steps.some(step => step.c.grid === 'grid--cols-1' && step.c.word === 'hidden'), where);
           for (const classes of [plan.now, ...plan.steps.map(step => step.c)]) {
-            assert.deepEqual(Object.keys(classes).sort(), ['chip', 'glyph', 'grid', 'inner', 'side', 'title', 'where', 'word'], where);
+            assert.deepEqual(Object.keys(classes).sort(), ['board', 'chip', 'glyph', 'grid', 'inner', 'line', 'side', 'title', 'where', 'word'], where);
             for (const value of Object.values(classes)) assert.ok(value.split(' ').filter(Boolean).every(token => /^(?:(?:lg|portrait):)*[a-z][a-z0-9_]*(?:-{1,2}[a-z0-9.]+)*$/.test(token)), `${where} ${value}`);
           }
           // Every role the arrangements name is marked in the rows.
           const roles = new Set([...html.matchAll(/data-k="([^"{]*)"/g)].flatMap(([, value]) => value.split(' ')));
-          for (const role of ['chip', 'grid', 'side', 'title', 'word']) assert.ok(roles.has(role), `${where} ${role}`);
+          for (const role of ['board', 'chip', 'grid', 'line', 'side', 'title', 'word']) assert.ok(roles.has(role), `${where} ${role}`);
         }
         // Rows beyond what the two TRMNL models hold are in the markup, hidden, for larger screens.
         if (boards.length) assert.ok(count(html, 'data-row="true"') >= 1, where);

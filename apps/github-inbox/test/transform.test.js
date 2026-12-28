@@ -25,28 +25,24 @@ const pull = (number, extra = {}) => ({ __typename: 'PullRequest', number, title
 const issue = (number, extra = {}) => ({ __typename: 'Issue', number, title: `Issue ${number}`, updatedAt: ago(extra.hours ?? 1), createdAt: ago(extra.opened ?? 50), repository: { nameWithOwner: 'acme/app' }, author: { login: 'sam' }, comments: { totalCount: 0 }, labels: { nodes: [] }, ...extra.node });
 const inbox = sections => ({ data: { viewer: { login: 'kit' }, ...Object.fromEntries(Object.entries(sections).map(([key, nodes]) => [key, Array.isArray(nodes) ? { issueCount: nodes.length, nodes } : nodes])) } });
 const titles = result => result.groups.map(group => group.items.map(item => item.title));
-// The board without a lead: every item stays in its group.
-const list = (sections, options = {}) => run(inbox(sections), { options: { layout: 'list', ...options } });
+const list = (sections, options = {}) => run(inbox(sections), { options });
 const times = (length, make) => Array.from({ length }, (unused, index) => make(index + 1));
 // The measured figures the transform shares rows by, read from the source so
 // that the invariants below survive a new measurement.
 // A screen's room is its measured lines less the sliver the transform holds back.
-const measured = JSON.parse(JSON.stringify(runInNewContext(`${source}\n({ CAPACITY, HEADING, QUEUE_LIMIT, MARGIN, LEAD_TITLE, LEAD_MIDDLE, LEAD_BRIEF, LEAD_DETAIL })`)));
-const { HEADING, QUEUE_LIMIT, LEAD_TITLE, LEAD_MIDDLE, LEAD_BRIEF, LEAD_DETAIL } = measured;
-const room = (view, mode, line, screen) => measured.CAPACITY[view][mode][line][screen] - measured.MARGIN;
+const measured = JSON.parse(JSON.stringify(runInNewContext(`${source}\n({ CAPACITY, HEADING, MARGIN })`)));
+const { HEADING } = measured;
+const room = (view, line, screen) => measured.CAPACITY[view][line][screen] - measured.MARGIN;
 
-test('the default screen leads with the most pressing item and lists the rest with state, repository and age', async () => {
+test('the default screen lists every section in order, latest first, with state, repository and age', async () => {
   const result = run(await fixture('inbox'), { offset: 7200 });
   assert.equal(result.status, 'ok');
   assert.equal(result.login, 'marlowe');
   assert.equal(result.updated_at, 'Updated 16:00');
   // What is assigned comes first by default, then your pull requests, then review requests; the open issues and other people's pull requests follow.
   assert.deepEqual(result.counts.map(entry => [entry.label, entry.count_label]), [['Assigned', '3'], ['Your PRs', '4'], ['Reviews', '3'], ['Issues', '2'], ['Incoming', '2']]);
-  // Three things are assigned; the one touched most recently leads, and someone else opened it.
-  assert.deepEqual(result.next, { kind: 'issue', action: 'Assigned', broken: false, needs_you: true, title: 'Bookings made at midnight UTC land on the wrong day', middle: 'Bookings made at midnight UTC land on the wrong day', brief: 'Bookings made at midnight UTC land on the...', reason: 'Opened by ines-r',
-    where: 'northwind/harbor-api #1198', where_short: 'harbor-api #1198', open: '3h', since: 'Updated', since_text: '3h ago', notes: ['9 comments', 'bug', 'priority'], detail: 'Opened by ines-r · 9 comments · bug · priority', size: 1 });
   assert.deepEqual(result.groups.map(group => [group.heading, group.count_label]), [['Assigned to you', '3'], ['Your pull requests', '4'], ['Review requests', '3'], ['Open issues', '2'], ['Incoming pull requests', '2']]);
-  assert.deepEqual(result.groups[0].items.map(item => [item.g, item.level, item.word, item.title]), [[9, 0, 'ISSUE', 'Search ignores words with apostrophes'], [8, 0, 'OPEN', 'Document the tile cache settings']]);
+  assert.deepEqual(result.groups[0].items.map(item => [item.g, item.level, item.word, item.title]), [[9, 0, 'ISSUE', 'Bookings made at midnight UTC land on the wrong day'], [9, 0, 'ISSUE', 'Search ignores words with apostrophes'], [8, 0, 'OPEN', 'Document the tile cache settings']]);
   assert.deepEqual(result.groups[1].items.map(item => [item.word, item.where, item.age]), [['CHANGES', 'harbor-api', '1h'], ['APPROVED', 'fieldnotes', '5h'], ['RUNNING', 'atlas', '1d'], ['DRAFT', 'design-tokens', '2d']]);
   // A request for your review is drawn as one, whatever state the pull request is in: the second has failing checks.
   assert.deepEqual(result.groups[2].items.map(item => [item.g, item.level, item.word, item.title]), [[4, 1, 'REVIEW', 'Cache tile lookups behind a read-through layer'], [4, 1, 'REVIEW', 'Return 409 when a booking overlaps an existing hold'], [4, 1, 'REVIEW', 'Bump the map renderer to 4.2 and drop the WebGL1 fallback']]);
@@ -54,32 +50,19 @@ test('the default screen leads with the most pressing item and lists the rest wi
   assert.deepEqual(result.groups[4].items.map(item => [item.g, item.level, item.word, item.where, item.age, item.title]), [[8, 0, 'OPEN', 'fieldnotes', '4h', 'Sort the tag list alphabetically'], [8, 0, 'OPEN', 'fieldnotes', '1d', 'Bump the Markdown parser to 3.1']]);
   // The default details leave no second line: the repository has its own column.
   assert.ok(result.groups.every(group => group.items.every(item => item.meta === '' && item.line === item.where)));
-  // Everything but your pull request with checks running, your draft and the issue you opened yourself is waiting on you.
-  assert.deepEqual([result.total, result.listed, result.needs_you, result.needs_label], [14, 13, 11, '10 more need you']);
-  assert.ok(result.show_list && !result.all_clear && !result.solo && !result.incomplete);
+  assert.deepEqual([result.total, result.listed], [14, 14]);
+  // No item is singled out above the others.
+  assert.ok(!('next' in result) && !('queue' in result));
+  assert.ok(result.show_list && !result.all_clear && !result.incomplete);
 });
 
-test('with review requests first the same inbox leads with the most recently updated request from a person', async () => {
+test('the first section chosen moves its whole group to the top, and changes nothing inside it', async () => {
   const result = run(await fixture('inbox'), { options: { priority: 'reviews' } });
   assert.deepEqual(result.counts.map(entry => [entry.label, entry.count_label]), [['Reviews', '3'], ['Your PRs', '4'], ['Assigned', '3'], ['Issues', '2'], ['Incoming', '2']]);
-  // Two people are waiting for a review; the request updated two hours ago leads the one updated seven hours ago.
-  assert.deepEqual(result.next, { kind: 'pr', action: 'Review', broken: false, needs_you: true, title: 'Cache tile lookups behind a read-through layer', middle: 'Cache tile lookups behind a read-through layer', brief: 'Cache tile lookups behind a read-through...', reason: 'priya-n is waiting for your review',
-    where: 'northwind/atlas #482', where_short: 'atlas #482', open: '2h', since: 'Updated', since_text: '2h ago', notes: ['3 comments', 'performance'], detail: 'priya-n is waiting for your review · 3 comments · performance', size: 1 });
-  assert.deepEqual(result.groups.map(group => [group.heading, group.count_label]), [['Review requests', '3'], ['Your pull requests', '4'], ['Assigned to you', '3'], ['Open issues', '2'], ['Incoming pull requests', '2']]);
-  assert.deepEqual(result.groups[0].items.map(item => [item.word, item.title]), [['REVIEW', 'Return 409 when a booking overlaps an existing hold'], ['REVIEW', 'Bump the map renderer to 4.2 and drop the WebGL1 fallback']]);
-  assert.deepEqual(result.groups[2].items.map(item => [item.g, item.level, item.word]), [[9, 0, 'ISSUE'], [9, 0, 'ISSUE'], [8, 0, 'OPEN']]);
-  assert.deepEqual(result.queue.map(row => row.title), [
-    'Return 409 when a booking overlaps an existing hold', 'Paginate the availability endpoint', 'Export a week of notes as one Markdown file',
-    'Bookings made at midnight UTC land on the wrong day', 'Search ignores words with apostrophes', 'Document the tile cache settings',
-    'Sort the tag list alphabetically', 'Export loses the tags on archived notes', 'Bump the map renderer to 4.2 and drop the WebGL1 fallback', 'Bump the Markdown parser to 3.1',
-    'Replace the hand-rolled debounce in the search box', 'Add the high-contrast palette', 'Write the import guide']);
-  assert.deepEqual([result.total, result.listed, result.needs_you, result.needs_label], [14, 13, 11, '10 more need you']);
-  // With your pull requests first, the one with changes requested (updated an hour ago) leads the approved one.
-  const mine = run(await fixture('inbox'), { options: { priority: 'mine' } });
-  assert.deepEqual(mine.counts.map(entry => entry.label), ['Your PRs', 'Assigned', 'Reviews', 'Issues', 'Incoming']);
-  assert.deepEqual([mine.next.title, mine.next.action, mine.next.reason], ['Paginate the availability endpoint', 'Make changes', 'A reviewer asked for changes on your pull request']);
-  assert.deepEqual(mine.queue.slice(0, 6).map(row => row.title), ['Export a week of notes as one Markdown file', 'Bookings made at midnight UTC land on the wrong day', 'Search ignores words with apostrophes', 'Document the tile cache settings',
-    'Cache tile lookups behind a read-through layer', 'Return 409 when a booking overlaps an existing hold']);
+  assert.deepEqual(result.groups[0].items.map(item => [item.word, item.age]), [['REVIEW', '2h'], ['REVIEW', '7h'], ['REVIEW', '1d']]);
+  const usual = run(await fixture('inbox'));
+  assert.deepEqual(result.groups[0].items.map(item => item.title), usual.groups[2].items.map(item => item.title));
+  assert.deepEqual(run(await fixture('inbox'), { options: { priority: 'mine' } }).counts.map(entry => entry.label), ['Your PRs', 'Assigned', 'Reviews', 'Issues', 'Incoming']);
 });
 
 test('the three personal sections are drawn in the order of what matters most, and the rest follow as listed', () => {
@@ -105,78 +88,11 @@ test('an item appears once, in the first section drawn that lists it, while coun
   const listed = list(sections);
   assert.deepEqual(listed.counts.map(entry => [entry.key, entry.count]), [['assigned', 2], ['mine', 2]]);
   assert.deepEqual(titles(listed), [['Pull 2', 'Issue 3'], ['Pull 1']]);
-  // The queue is in priority order: the issue is assigned work, and both pull requests are yours and only in review.
-  assert.deepEqual(listed.queue.map(row => row.title), ['Issue 3', 'Pull 2', 'Pull 1']);
   // With your pull requests first it is listed with them instead.
   const yours = list(sections, { priority: 'mine' });
   assert.deepEqual(yours.counts.map(entry => [entry.key, entry.count]), [['mine', 2], ['assigned', 2]]);
   assert.deepEqual(titles(yours), [['Pull 1', 'Pull 2'], ['Issue 3']]);
-  // With a lead, the queue holds the repeated item once too.
-  const result = run(inbox(sections));
-  assert.equal(result.next.title, 'Issue 3');
-  assert.deepEqual(result.queue.map(row => row.title), ['Pull 2', 'Pull 1']);
-  assert.deepEqual(titles(result), [['Pull 2'], ['Pull 1']]);
-  assert.deepEqual(result.counts.map(entry => entry.count), [2, 2]);
-  assert.deepEqual([result.total, result.listed, result.needs_you], [4, 2, 1]);
-});
-
-test('an item found by several sections takes the most pressing reading among them, and your own pull request keeps its own', () => {
-  const lead = (sections, options = {}) => { const result = run(inbox(sections), { options }); return [result.next.title, result.next.action, result.next.reason, result.next.needs_you, result.needs_you]; };
-  const kit = { author: { login: 'kit' } };
-  const stuck = { ...kit, reviewDecision: 'CHANGES_REQUESTED' };
-  const change = 'A reviewer asked for changes on your pull request';
-  const waiting = 'Your pull request is waiting on a reviewer';
-  // A request for your review on a pull request in a project you watch is a review request, not just incoming.
-  assert.deepEqual(lead({ reviews: [pull(1)], incoming: [pull(1), pull(2, { hours: 0.5 })] }), ['Pull 1', 'Review', 'sam is waiting for your review', true, 2]);
-  // Someone else's pull request that is assigned to you and mentions you is assigned work first.
-  assert.deepEqual(lead({ mentions: [pull(1)], assigned: [pull(1)] }), ['Pull 1', 'Assigned', 'Opened by sam', true, 1]);
-  assert.deepEqual(lead({ mentions: [pull(1)], incoming: [pull(1)] }), ['Pull 1', 'Reply', 'You were mentioned', true, 1]);
-  // Your own pull request that is merely in review stays where it was, even assigned to yourself: there is nothing for you to do.
-  const selfAssigned = { mine: [pull(1, { node: kit }), pull(3, { node: kit })], assigned: [pull(1, { node: kit })], reviews: [pull(4, { hours: 900 })] };
-  assert.deepEqual(lead(selfAssigned), ['Pull 4', 'Review', 'sam is waiting for your review', true, 1]);
-  // It is drawn in the first section that lists it, and ranked with your other pull request that is in review.
-  assert.deepEqual(list(selfAssigned).groups.map(group => [group.heading, group.items.map(item => item.title)]), [['Assigned to you', ['Pull 1']], ['Your pull requests', ['Pull 3']], ['Review requests', ['Pull 4']]]);
-  assert.deepEqual(list(selfAssigned).queue.map(row => row.title), ['Pull 4', 'Pull 1', 'Pull 3']);
-  assert.deepEqual(lead({ mine: [pull(1, { node: kit })], assigned: [pull(1, { node: kit })] }), ['Pull 1', 'In review', waiting, false, 0]);
-  for (const priority of ['assigned', 'reviews', 'mine']) assert.deepEqual(lead(selfAssigned, { priority }).slice(0, 2), ['Pull 4', 'Review'], priority);
-  // The same goes for a draft and for running checks.
-  for (const [node, action] of [[{ isDraft: true }, 'Draft'], [{ commits: { nodes: [{ commit: { statusCheckRollup: { state: 'PENDING' } } }] } }, 'Checks running'], [{ reviewDecision: 'REVIEW_REQUIRED' }, 'In review']]) {
-    const own = pull(1, { node: { ...kit, ...node } });
-    const result = run(inbox({ mine: [own], assigned: [own], reviews: [pull(4, { hours: 900 })] }));
-    assert.deepEqual([result.next.title, result.needs_you, result.queue.map(row => row.title)], ['Pull 4', 1, ['Pull 1']], action);
-    assert.deepEqual(lead({ mine: [own], assigned: [own] }).slice(0, 2).concat(lead({ mine: [own], assigned: [own] }).slice(3)), ['Pull 1', action, false, 0], action);
-  }
-  // A mention on your own pull request is still a question for you, even while it waits on a reviewer.
-  assert.deepEqual(lead({ mine: [pull(1, { hours: 9, node: kit })], mentions: [pull(1, { hours: 9, node: kit }), issue(2, { hours: 50 })] }), ['Pull 1', 'Reply', 'You were mentioned', true, 2]);
-  assert.equal(list({ mine: [pull(1, { node: kit })] }).needs_you, 0);
-  // Stuck, it keeps the wording of your pull request and takes the best place any section gives it:
-  // assigned first, the one that is also assigned outranks one that is only stuck, however stale.
-  const both = { assigned: [pull(1, { hours: 9, node: stuck })], mine: [pull(2, { hours: 1, node: stuck }), pull(1, { hours: 9, node: stuck })] };
-  assert.deepEqual(lead(both), ['Pull 1', 'Make changes', change, true, 2]);
-  assert.deepEqual(titles(list(both)), [['Pull 1'], ['Pull 2']]);
-  assert.deepEqual(list(both).queue.map(row => row.title), ['Pull 1', 'Pull 2']);
-  // Review requests first, assigned work comes last of the three, so both rank as your stuck pull requests, by recency.
-  assert.deepEqual(lead(both, { priority: 'reviews' }), ['Pull 2', 'Make changes', change, true, 2]);
-  // Yours first, the same pull request is drawn with yours and ranked by recency with the other stuck one.
-  assert.deepEqual(lead(both, { priority: 'mine' }), ['Pull 2', 'Make changes', change, true, 2]);
-  const yours = list(both, { priority: 'mine' });
-  assert.deepEqual([titles(yours), yours.queue.map(row => row.title)], [[['Pull 2', 'Pull 1']], ['Pull 2', 'Pull 1']]);
-  // Every stuck or approved state climbs the same way, and keeps its own words.
-  const states = [[{ reviewDecision: 'CHANGES_REQUESTED' }, 'Make changes'], [{ commits: { nodes: [{ commit: { statusCheckRollup: { state: 'FAILURE' } } }] } }, 'Fix checks'], [{ mergeable: 'CONFLICTING' }, 'Fix conflicts'], [{ reviewDecision: 'APPROVED' }, 'Merge']];
-  for (const [node, action] of states) {
-    const own = pull(1, { hours: 900, node: { ...kit, ...node } });
-    // Alone it ranks behind an assigned issue; assigned as well, it ranks with it, and the issue is the more recent.
-    const sections = assignedToo => ({ mine: [own], assigned: [...(assignedToo ? [own] : []), issue(2, { hours: 800 })], reviews: [pull(3, { hours: 0.1 })] });
-    assert.deepEqual(run(inbox(sections(false))).queue.map(row => row.title), ['Pull 1', 'Pull 3'], action);
-    const result = run(inbox(sections(true)));
-    assert.deepEqual([result.next.title, result.queue.map(row => row.title), result.needs_you], ['Issue 2', ['Pull 1', 'Pull 3'], 3], action);
-    // Review requests first, being assigned would put it last; it keeps the better place its own state gives it.
-    const asked = run(inbox(sections(true)), { options: { priority: 'reviews' } });
-    assert.deepEqual([asked.next.title, asked.queue.map(row => row.title)], ['Pull 3', ['Pull 1', 'Issue 2']], action);
-    assert.deepEqual(lead({ mine: [own], assigned: [own] }).slice(0, 2), ['Pull 1', action], action);
-    // A mention on it does not change what there is to do.
-    assert.deepEqual(lead({ mine: [own], mentions: [own, issue(2, { hours: 0.1 })] }).slice(0, 2), ['Pull 1', action], action);
-  }
+  assert.deepEqual([listed.total, listed.listed], [4, 3]);
 });
 
 test('each row has one state, and pull request status follows one order of precedence', () => {
@@ -207,17 +123,14 @@ test('each row has one state, and pull request status follows one order of prece
     assert.deepEqual(state({ mergeable: 'CONFLICTING' }, section), ['CONFLICT', 2, 2], section);
     assert.deepEqual(state({ reviewDecision: 'APPROVED' }, section), ['APPROVED', 3, 1], section);
   }
-  // A request found by another section too is still a request, wherever it is drawn and in the queue as well.
+  // A request found by another section too is still a request, wherever it is drawn.
   const failing = pull(1, { node: checks('FAILURE') });
   for (const other of ['assigned', 'mentions', 'incoming']) {
     const result = list({ [other]: [failing], reviews: [failing] });
     assert.deepEqual(result.groups.flatMap(group => group.items.map(item => [item.word, item.g, item.level])), [['REVIEW', 4, 1]], other);
-    assert.deepEqual(result.queue.map(row => [row.word, row.g, row.level]), [['REVIEW', 4, 1]], other);
     const draft = pull(1, { node: { isDraft: true, ...checks('FAILURE') } });
     assert.deepEqual(list({ [other]: [draft], reviews: [draft] }).groups.flatMap(group => group.items.map(item => item.word)), ['DRAFT'], other);
   }
-  // The lead still names the trouble beside the request.
-  assert.deepEqual(run(inbox({ reviews: [failing] })).next.notes, ['Checks failing']);
   // Awaiting review is said of your own pull requests only.
   assert.deepEqual(state({ reviewDecision: 'REVIEW_REQUIRED' }, 'assigned'), ['OPEN', 8, 0]);
   const row = list({ assigned: [issue(2)] }).groups[0].items[0];
@@ -232,16 +145,12 @@ test('"needing action" keeps changes requested, failing checks, conflicts and ap
   const result = run(inbox({ mine: { issueCount: 40, nodes } }), { options: { mine: 'attention' } });
   assert.equal(result.counts[0].count_label, '3+');
   assert.equal(result.groups[0].count_label, '3+');
-  // Everything left needs the reader, so all of it counts and one of it leads.
-  assert.deepEqual([result.next.title, result.needs_you], ['Pull 1', 3]);
-  assert.deepEqual(titles(result), [['Pull 3', 'Pull 5']]);
 });
 
 test('hidden drafts leave mixed sections and their counts', () => {
   const result = list({ assigned: { issueCount: 9, nodes: [pull(1, { node: { isDraft: true } }), issue(2), pull(3)] } }, { drafts: 'hide' });
   assert.deepEqual(titles(result), [['Issue 2', 'Pull 3']]);
   assert.equal(result.counts[0].count, 8);
-  assert.deepEqual(result.queue.map(row => row.title), ['Issue 2', 'Pull 3']);
 });
 
 test('details choose the repository column, the second line and the age, and "none" leaves the title alone', () => {
@@ -295,14 +204,6 @@ test('grouping by repository or not at all merges the sections in the chosen ord
   // A long section name is cut to ten characters, without a space left hanging.
   assert.deepEqual(word({ group_by: 'repository', custom_1_title: 'Help wanted' }), ['HELP WANTE', 'ISSUE', 'YOURS']);
   assert.deepEqual(word({ group_by: 'none', custom_1_title: 'Open bugs to fix' }), ['ISSUE', 'OPEN BUGS', 'YOURS']);
-  // The lead is left out of a merged board as well.
-  const led = run(inbox(sections), { options: { group_by: 'none' } });
-  assert.equal(led.next.title, 'Issue 3');
-  assert.deepEqual(titles(led), [['Pull 2', 'Pull 1']]);
-  // A repository's figure counts the lead too, as a section's does; a repository holding only the lead has no group.
-  assert.deepEqual(run(inbox(sections), { options: { group_by: 'repository' } }).groups.map(group => [group.heading, group.count_label, group.items.map(item => item.title)]), [['site', '1', ['Pull 2']], ['app', '2', ['Pull 1']]]);
-  const alone = run(inbox({ reviews: [pull(1, { node: { repository: { nameWithOwner: 'acme/solo' } } })], mine: [pull(2), pull(3)] }), { options: { group_by: 'repository' } });
-  assert.deepEqual([alone.next.where, alone.groups.map(group => [group.heading, group.count_label])], ['acme/solo #1', [['app', '2']]]);
 });
 
 test('ages are short and follow the sort field', () => {
@@ -312,14 +213,6 @@ test('ages are short and follow the sort field', () => {
   assert.equal(at(3, { sort: 'created-asc' }), '1y');
   assert.equal(at(3, { sort: 'comments-desc' }), '3h');
   assert.equal(at(3, { details: ['repo'] }), '');
-  // The lead's figure follows the sort field like the rows: time since the last update, or since it was opened.
-  const result = run(inbox({ reviews: [pull(1, { hours: 3, opened: 24 * 400 }), pull(2, { hours: 5, opened: 24 * 20 })] }));
-  assert.deepEqual([result.next.title, result.next.open], ['Pull 1', '3h']);
-  assert.deepEqual([result.next.since, result.next.since_text], ['Updated', '3h ago']);
-  const opened = run(inbox({ reviews: [pull(1, { hours: 3, opened: 24 * 400 })] }), { options: { sort: 'created-desc' } }).next;
-  assert.deepEqual([opened.open, opened.since, opened.since_text], ['1y', 'Open', 'open 1y']);
-  assert.equal(run(inbox({ reviews: [pull(1, { hours: 0 })] })).next.since_text, 'just now');
-  assert.deepEqual(result.queue.map(row => row.age), ['5h']);
 });
 
 test('recent activity is marked inside the chosen window, a day unless told otherwise, and not at all when switched off', () => {
@@ -334,10 +227,6 @@ test('recent activity is marked inside the chosen window, a day unless told othe
   assert.deepEqual(fresh('24'), [true, true, true, false]);
   // The window is closed at its edge: exactly a day old is still recent, a minute more is not.
   assert.deepEqual(list({ reviews: [pull(1, { hours: 24 }), pull(2, { hours: 24 + 1 / 60 })] }).groups[0].items.map(item => item.fresh), [true, false]);
-  assert.deepEqual(list(sections).queue.map(row => row.fresh), [true, true, true, false]);
-  assert.deepEqual(list(sections, { highlight: 'off' }).queue.map(row => row.fresh), [false, false, false, false]);
-  // The lead carries no mark of its own, and the rows behind it keep theirs.
-  assert.deepEqual(run(inbox(sections)).queue.map(row => row.fresh), [true, true, false]);
 });
 
 test('custom sections take their titles from settings and titles lose emoji', () => {
@@ -347,468 +236,68 @@ test('custom sections take their titles from settings and titles lose emoji', ()
   assert.deepEqual(result.counts.map(entry => [entry.label, entry.title]), [['Good first issues', 'Good first issues'], ['Custom 2', 'Custom search 2']]);
   assert.deepEqual(result.groups.map(group => group.heading), ['Good first issues', 'Custom search 2']);
   assert.equal(result.groups[0].items[0].title, 'Ship it');
-  // A custom search is not waiting on the reader; as the lead it is introduced by its section's name.
-  const lead = run(inbox(sections), { options }).next;
-  assert.deepEqual([lead.title, lead.action, lead.reason, lead.needs_you], ['Ship it', 'Good first issues', 'Issue opened by sam', false]);
 });
 
-test('the lead is chosen by what matters most: assigned work, then your stuck or approved pull requests, then people waiting for a review', () => {
-  const next = (sections, options = {}) => run(inbox(sections), { options }).next.title;
-  const lead = sections => next(sections);
-  const bot = { author: { login: 'dependabot[bot]' } };
-  // The fixtures are signed in as kit.
-  const own = { author: { login: 'kit' } };
-  const stuck = { reviewDecision: 'CHANGES_REQUESTED' };
-  const approved = { reviewDecision: 'APPROVED' };
-  const failing = { commits: { nodes: [{ commit: { statusCheckRollup: { state: 'FAILURE' } } }] } };
-  // By default what is assigned beats your stuck pull request, which beats a person's review request, however recently each was touched.
-  const three = { reviews: [pull(1, { hours: 0.1 })], mine: [pull(2, { hours: 5, node: stuck })], assigned: [issue(3, { hours: 900 })] };
-  assert.equal(lead(three), 'Issue 3');
-  assert.deepEqual(run(inbox(three)).queue.map(row => row.title), ['Pull 2', 'Pull 1']);
-  assert.equal(lead({ reviews: [pull(1, { hours: 0.1 })], mine: [pull(2, { hours: 900, node: stuck })] }), 'Pull 2');
-  // Review requests first: the request, then your pull request, then what is assigned.
-  assert.equal(next(three, { priority: 'reviews' }), 'Pull 1');
-  assert.deepEqual(run(inbox(three), { options: { priority: 'reviews' } }).queue.map(row => row.title), ['Pull 2', 'Issue 3']);
-  assert.equal(next({ reviews: [pull(1, { hours: 900 })], mine: [pull(2, { hours: 0.1, node: stuck })] }, { priority: 'reviews' }), 'Pull 1');
-  // Your pull requests first: yours, then what is assigned, then the request.
-  assert.equal(next(three, { priority: 'mine' }), 'Pull 2');
-  assert.deepEqual(run(inbox(three), { options: { priority: 'mine' } }).queue.map(row => row.title), ['Issue 3', 'Pull 1']);
-  // A value that is not offered is the default.
-  assert.equal(next(three, { priority: 'unknown' }), 'Issue 3');
-  // Changes requested, failing checks, conflicts and an approval are one tier: the most recently updated of them leads.
-  const yours = hours => ({ mine: [pull(1, { hours: hours[0], node: approved }), pull(2, { hours: hours[1], node: { mergeable: 'CONFLICTING' } }), pull(3, { hours: hours[2], node: failing }), pull(4, { hours: hours[3], node: stuck })] });
-  assert.deepEqual(run(inbox(yours([1, 2, 3, 4]))).queue.map(row => row.title), ['Pull 2', 'Pull 3', 'Pull 4']);
-  assert.equal(lead(yours([1, 2, 3, 4])), 'Pull 1');
-  assert.equal(lead(yours([4, 3, 2, 1])), 'Pull 4');
-  assert.equal(lead(yours([4, 1, 2, 3])), 'Pull 2');
-  // Your pull request that is only in review, running checks or a draft waits behind everything that needs you.
-  for (const node of [{}, { reviewDecision: 'REVIEW_REQUIRED' }, { isDraft: true }, { commits: { nodes: [{ commit: { statusCheckRollup: { state: 'PENDING' } } }] } }]) {
-    for (const priority of ['assigned', 'reviews', 'mine']) assert.equal(next({ mine: [pull(1, { hours: 0.1, node })], reviews: [pull(2, { hours: 900, node: bot })] }, { priority }), 'Pull 2', `${JSON.stringify(node)} ${priority}`);
-  }
-  // A bot's review request and a draft rank below assigned items, mentions and incoming pull requests, whichever comes first.
-  for (const priority of ['assigned', 'reviews', 'mine']) {
-    const first = sections => next(sections, { priority });
-    assert.equal(first({ reviews: [pull(1, { hours: 0.1, node: bot }), pull(2, { hours: 0.2, node: { isDraft: true } })], assigned: [issue(3, { hours: 900 })] }), 'Issue 3', priority);
-    assert.equal(first({ reviews: [pull(1, { hours: 0.1, node: bot })], mentions: [issue(3, { hours: 900 })] }), 'Issue 3', priority);
-    assert.equal(first({ reviews: [pull(1, { hours: 0.1, node: { isDraft: true } })], incoming: [pull(3, { hours: 900 })] }), 'Pull 3', priority);
-    // A mention comes after all three personal kinds and before an incoming pull request.
-    assert.equal(first({ mentions: [issue(1, { hours: 0.1 })], reviews: [pull(2, { hours: 900 })] }), 'Pull 2', priority);
-    assert.equal(first({ mentions: [issue(1, { hours: 0.1 })], mine: [pull(2, { hours: 900, node: approved })] }), 'Pull 2', priority);
-    assert.equal(first({ mentions: [issue(1, { hours: 0.1 })], assigned: [issue(2, { hours: 900 })] }), 'Issue 2', priority);
-    assert.equal(first({ mentions: [issue(1, { hours: 900 })], incoming: [pull(2, { hours: 0.1 })] }), 'Issue 1', priority);
-  }
-  // GitHub's GraphQL names a bot by its type, not by a suffix on its login.
-  const typed = type => ({ author: { __typename: type, login: 'dependabot' } });
-  assert.equal(lead({ reviews: [pull(1, { hours: 0.1, node: typed('Bot') })], mentions: [issue(3, { hours: 900 })] }), 'Issue 3');
-  assert.equal(lead({ reviews: [pull(1, { hours: 0.1, node: typed('User') })], mentions: [issue(3, { hours: 900 })] }), 'Pull 1');
-  assert.equal(run(inbox({ reviews: [pull(1, { node: typed('Bot') })] })).next.reason, 'Opened by dependabot');
-  assert.equal(run(inbox({ reviews: [pull(1, { node: typed('User') })] })).next.reason, 'dependabot is waiting for your review');
-  // They still come before anything that is not waiting on you.
-  assert.equal(lead({ reviews: [pull(1, { hours: 900, node: bot })], mine: [pull(2, { hours: 0.1 })], issues: [issue(3, { hours: 0.1, node: own })] }), 'Pull 1');
-  assert.equal(lead({ reviews: [pull(1, { hours: 900, node: { isDraft: true } })], mine: [pull(2, { hours: 0.1 })] }), 'Pull 1');
-  // Within a tier the most recently updated item leads, however long it has been open, unless the Order setting says otherwise.
-  const waiting = { reviews: [pull(1, { opened: 5, hours: 4, node: { comments: { totalCount: 2 } } }), pull(2, { opened: 90, hours: 1 }), pull(3, { opened: 30, hours: 2, node: { comments: { totalCount: 7 } } })] };
-  const order = sort => { const result = run(inbox(waiting), { options: { sort } }); return [result.next.title, ...result.queue.map(row => row.title)]; };
-  assert.deepEqual(order(undefined), ['Pull 2', 'Pull 3', 'Pull 1']);
-  assert.deepEqual(order('updated-desc'), ['Pull 2', 'Pull 3', 'Pull 1']);
-  assert.deepEqual(order('created-asc'), ['Pull 2', 'Pull 3', 'Pull 1']);
-  assert.deepEqual(order('created-desc'), ['Pull 1', 'Pull 3', 'Pull 2']);
-  assert.deepEqual(order('comments-desc'), ['Pull 3', 'Pull 1', 'Pull 2']);
-  // Recency, not the order GitHub returned them in or how long they have been open, decides between two assigned items.
-  assert.equal(lead({ assigned: [issue(1, { opened: 900, hours: 6 }), issue(2, { opened: 5, hours: 2 })] }), 'Issue 2');
-  assert.equal(lead({ assigned: [issue(1, { opened: 5, hours: 2 }), issue(2, { opened: 900, hours: 6 })] }), 'Issue 1');
-  // The order never moves an item across tiers.
-  for (const sort of ['updated-desc', 'created-asc', 'created-desc', 'comments-desc']) assert.equal(next({ assigned: [issue(1, { opened: 5, hours: 900 })], mentions: [issue(2, { opened: 900, hours: 0.1, node: { comments: { totalCount: 50 } } })] }, { sort }), 'Issue 1', sort);
-  // What is not waiting on you follows the chosen order too, across its sections: here the custom search's issue is the most recent.
-  const calm = { mine: [pull(1, { hours: 50, opened: 60, node: { comments: { totalCount: 1 } } }), pull(2, { hours: 1, opened: 900, node: { comments: { totalCount: 8 } } })], issues: [issue(3, { hours: 0.1, opened: 20, node: { ...own, comments: { totalCount: 3 } } })], custom_1: [issue(4, { hours: 0.01, opened: 400 })] };
-  const settled = sort => { const result = run(inbox(calm), { options: { sort } }); return [result.next.title, ...result.queue.map(row => row.title)]; };
-  assert.deepEqual(settled(undefined), ['Issue 4', 'Issue 3', 'Pull 2', 'Pull 1']);
-  assert.deepEqual(settled('updated-desc'), ['Issue 4', 'Issue 3', 'Pull 2', 'Pull 1']);
-  assert.deepEqual(settled('created-desc'), ['Issue 3', 'Pull 1', 'Issue 4', 'Pull 2']);
-  assert.deepEqual(settled('created-asc'), ['Pull 2', 'Issue 4', 'Pull 1', 'Issue 3']);
-  assert.deepEqual(settled('comments-desc'), ['Pull 2', 'Issue 3', 'Pull 1', 'Issue 4']);
-  for (const sort of [undefined, 'created-desc', 'created-asc', 'comments-desc']) assert.deepEqual([run(inbox(calm), { options: { sort } }).needs_you, run(inbox(calm), { options: { sort } }).next.needs_you], [0, false], String(sort));
-  // Only a tie falls back to where the items stood: the sections as drawn, and each in the order GitHub gave.
-  const level = { mine: [pull(1), pull(2)], issues: [issue(3, { node: own })], custom_1: [issue(4)] };
-  assert.deepEqual([lead(level), run(inbox(level)).queue.map(row => row.title)], ['Pull 1', ['Pull 2', 'Issue 3', 'Issue 4']]);
-  assert.deepEqual(run(inbox({ custom_1: [issue(4)], issues: [issue(3, { node: own })], mine: [pull(2), pull(1)] })).queue.map(row => row.title), ['Pull 1', 'Issue 3', 'Issue 4']);
-  // One of each, the more pressing the staler: the tiers decide, not the ages.
-  const mixed = priority => run(inbox({
-    reviews: [pull(1, { hours: 70 }), pull(2, { hours: 3, node: bot }), pull(3, { hours: 2, node: { isDraft: true } })],
-    mine: [pull(4, { hours: 80, node: stuck }), pull(5, { hours: 85, node: approved }), pull(6, { hours: 0.5 })],
-    assigned: [issue(7, { hours: 90 })], mentions: [issue(8, { hours: 60 })], issues: [issue(9, { hours: 55 }), issue(13, { hours: 0.2, node: own }), issue(14, { hours: 0.1, node: bot })],
-    incoming: [pull(10, { hours: 50 }), pull(11, { hours: 1, node: bot }), pull(12, { hours: 4, node: { isDraft: true } })],
-  }), { options: { priority } });
-  const ranked = priority => { const result = mixed(priority); return [result.next.title, ...result.queue.map(row => row.title)]; };
-  // A person's incoming pull request and new issue share a tier, by recency; the can-wait tier mixes the bots' and the drafts the same way;
-  // and what is not waiting on you (your own issue, your pull request in review) comes last, most recent first.
-  const tail = ['Issue 8', 'Pull 10', 'Issue 9', 'Issue 14', 'Pull 11', 'Pull 3', 'Pull 2', 'Pull 12', 'Issue 13', 'Pull 6'];
-  assert.deepEqual(ranked('assigned'), ['Issue 7', 'Pull 4', 'Pull 5', 'Pull 1', ...tail]);
-  assert.deepEqual(ranked('reviews'), ['Pull 1', 'Pull 4', 'Pull 5', 'Issue 7', ...tail]);
-  assert.deepEqual(ranked('mine'), ['Pull 4', 'Pull 5', 'Issue 7', 'Pull 1', ...tail]);
-  // All but your pull request in review and the issue you opened are waiting on you.
-  for (const priority of ['assigned', 'reviews', 'mine']) assert.deepEqual([mixed(priority).needs_you, mixed(priority).needs_label, mixed(priority).total], [12, '11 more need you', 14], priority);
-});
-
-test('an incoming pull request from a person is waiting on you; a bot\'s or a draft can wait', () => {
-  const read = (node, options = {}) => { const result = run(inbox({ incoming: [pull(1, { node })] }), { options }); return [result.next.action, result.next.reason, result.next.needs_you, result.next.notes]; };
-  const bot = { author: { login: 'dependabot[bot]' } };
-  const failing = { commits: { nodes: [{ commit: { statusCheckRollup: { state: 'FAILURE' } } }] } };
-  assert.deepEqual(read({}), ['New PR', 'sam opened a pull request', true, []]);
-  assert.deepEqual(read({ author: null }), ['New PR', 'Someone opened a pull request', true, []]);
-  assert.deepEqual(read(failing), ['New PR', 'sam opened a pull request', true, ['Checks failing']]);
-  assert.deepEqual(read({ reviewDecision: 'APPROVED' }), ['New PR', 'sam opened a pull request', true, ['Approved']]);
-  assert.deepEqual(read(bot), ['New PR', 'Opened by dependabot', true, []]);
-  assert.deepEqual(read({ author: { __typename: 'Bot', login: 'renovate' }, ...failing }), ['New PR', 'Opened by renovate', true, ['Checks failing']]);
-  assert.deepEqual(read({ isDraft: true }), ['New PR', 'sam opened a draft', true, []]);
-  assert.deepEqual(read({ isDraft: true, ...bot }), ['New PR', 'dependabot opened a draft', true, []]);
+test('incoming pull requests carry their own heading, figure and word', () => {
   // The section, its heading, its figure and the word on a row that has no section heading above it.
   const one = list({ incoming: { issueCount: 16, nodes: [pull(1), pull(2, { node: { isDraft: true } })] } });
   assert.deepEqual(one.counts, [{ key: 'incoming', label: 'Incoming', title: 'Incoming pull requests', count: 16, count_label: '16' }]);
   assert.deepEqual(one.groups.map(group => [group.heading, group.count_label, group.items.map(item => [item.word, item.g, item.level])]), [['Incoming pull requests', '16', [['OPEN', 8, 0], ['DRAFT', 7, 0]]]]);
   assert.deepEqual(list({ incoming: [pull(1)] }, { group_by: 'none' }).groups[0].items.map(item => item.word), ['INCOMING']);
-  assert.deepEqual(run(inbox({ incoming: [pull(1), pull(2)] })).queue.map(row => row.word), ['INCOMING']);
   // Hidden drafts leave the section and its figure.
   const hidden = list({ incoming: { issueCount: 16, nodes: [pull(1), pull(2, { node: { isDraft: true } })] } }, { drafts: 'hide' });
   assert.deepEqual([titles(hidden), hidden.counts[0].count], [[['Pull 1']], 15]);
-  // A person's pull request ranks after a mention and ahead of a bot's or a draft, whatever the recency; those sit with the bot and draft review requests.
-  const sections = {
-    incoming: [pull(1, { hours: 1, node: bot }), pull(2, { hours: 2, node: { isDraft: true } }), pull(3, { hours: 30 }), pull(4, { hours: 20 })],
-    reviews: [pull(5, { hours: 3, node: bot })], mentions: [issue(6, { hours: 40 })], mine: [pull(7, { hours: 0.1 })], issues: [issue(8, { hours: 0.1, node: { author: { login: 'kit' } } })],
-  };
-  for (const priority of ['assigned', 'reviews', 'mine']) {
-    const result = run(inbox(sections), { options: { priority } });
-    assert.deepEqual([result.next.title, ...result.queue.map(row => row.title)], ['Issue 6', 'Pull 4', 'Pull 3', 'Pull 1', 'Pull 2', 'Pull 5', 'Pull 7', 'Issue 8'], priority);
-    assert.deepEqual([result.needs_you, result.needs_label], [6, '5 more need you'], priority);
-  }
-  // Alone, the ones that can wait still come before what is not waiting on you.
-  assert.equal(run(inbox({ incoming: [pull(1, { hours: 900, node: bot })], mine: [pull(2, { hours: 0.1 })], custom_1: [issue(3, { hours: 0.1 })] })).next.title, 'Pull 1');
-  assert.equal(run(inbox({ incoming: [pull(1, { hours: 900, node: { isDraft: true } })], issues: [issue(3, { hours: 0.1, node: { author: { login: 'kit' } } })] })).next.title, 'Pull 1');
-  // A person's incoming pull request and a person's new issue are one tier: the more recent leads.
-  assert.equal(run(inbox({ incoming: [pull(1, { hours: 2 })], issues: [issue(3, { hours: 5 })] })).next.title, 'Pull 1');
-  assert.equal(run(inbox({ incoming: [pull(1, { hours: 5 })], issues: [issue(3, { hours: 2 })] })).next.title, 'Issue 3');
-  // Any personal kind outranks a person's incoming pull request.
-  assert.equal(run(inbox({ incoming: [pull(1, { hours: 0.1 })], reviews: [pull(2, { hours: 900 })] })).next.title, 'Pull 2');
-  assert.equal(run(inbox({ incoming: [pull(1, { hours: 0.1 })], assigned: [issue(2, { hours: 900 })] })).next.title, 'Issue 2');
-  assert.equal(run(inbox({ incoming: [pull(1, { hours: 0.1 })], mine: [pull(2, { hours: 900, node: { mergeable: 'CONFLICTING' } })] })).next.title, 'Pull 2');
-});
-
-test('the lead says what to do, why, and whether it is waiting on you', () => {
-  const lead = (section, node, make = pull) => { const { action, reason, needs_you, notes } = run(inbox({ [section]: [make(1, { node })] })).next; return [action, reason, needs_you, notes]; };
-  const failing = { commits: { nodes: [{ commit: { statusCheckRollup: { state: 'FAILURE' } } }] } };
-  const pending = { commits: { nodes: [{ commit: { statusCheckRollup: { state: 'PENDING' } } }] } };
-  assert.deepEqual(lead('reviews', {}), ['Review', 'sam is waiting for your review', true, []]);
-  assert.deepEqual(lead('reviews', { author: null }), ['Review', 'Someone is waiting for your review', true, []]);
-  assert.deepEqual(lead('reviews', failing), ['Review', 'sam is waiting for your review', true, ['Checks failing']]);
-  assert.deepEqual(lead('reviews', { isDraft: true }), ['Review draft', 'sam wants early eyes on a draft', true, []]);
-  assert.deepEqual(lead('reviews', { author: { login: 'renovate[bot]' }, reviewDecision: 'APPROVED' }), ['Review', 'Opened by renovate', true, ['Approved']]);
-  assert.deepEqual(lead('mine', { reviewDecision: 'CHANGES_REQUESTED' }), ['Make changes', 'A reviewer asked for changes on your pull request', true, []]);
-  assert.deepEqual(lead('mine', failing), ['Fix checks', 'Checks are failing on your pull request', true, []]);
-  assert.deepEqual(lead('mine', { mergeable: 'CONFLICTING' }), ['Fix conflicts', 'Your pull request conflicts with its base branch', true, []]);
-  assert.deepEqual(lead('mine', { reviewDecision: 'APPROVED' }), ['Merge', 'Approved and ready to merge', true, []]);
-  assert.deepEqual(lead('mine', { isDraft: true }), ['Draft', 'Your draft pull request', false, []]);
-  assert.deepEqual(lead('mine', pending), ['Checks running', 'Checks are running on your pull request', false, []]);
-  assert.deepEqual(lead('mine', { reviewDecision: 'REVIEW_REQUIRED' }), ['In review', 'Your pull request is waiting on a reviewer', false, []]);
-  // Assigned work names who opened it, unless that was you (the fixtures are signed in as kit) or nobody is named.
-  assert.deepEqual(lead('assigned', {}, issue), ['Assigned', 'Opened by sam', true, []]);
-  assert.deepEqual(lead('assigned', { author: null }, issue), ['Assigned', 'Assigned to you', true, []]);
-  assert.deepEqual(lead('assigned', { author: { login: 'kit' } }, issue), ['Assigned', 'Assigned to you', true, []]);
-  assert.deepEqual(lead('assigned', failing), ['Assigned', 'Opened by sam', true, ['Checks failing']]);
-  assert.deepEqual(lead('assigned', { author: { login: 'kit' }, ...failing }), ['Assigned', 'Assigned to you', true, ['Checks failing']]);
-  assert.deepEqual(lead('assigned', { author: { login: 'renovate[bot]' } }), ['Assigned', 'Opened by renovate', true, []]);
-  assert.deepEqual(lead('mentions', {}, issue), ['Reply', 'You were mentioned', true, []]);
-  // An open issue somebody else opened is news; your own is only listed.
-  assert.deepEqual(lead('issues', {}, issue), ['New issue', 'Opened by sam', true, []]);
-  assert.deepEqual(lead('issues', { author: { login: 'dependabot[bot]' } }, issue), ['New issue', 'Opened by dependabot', true, []]);
-  assert.deepEqual(lead('issues', { author: { login: 'kit' } }, issue), ['Issue', 'Issue opened by kit', false, []]);
-  assert.deepEqual(lead('custom_1', pending), ['Custom', 'Pull request by sam', false, ['Checks running']]);
-  // Where it is, how long it has been open, and the notes, whatever the details setting leaves on the rows.
-  const node = { title: 'A title of more than sixty characters cannot afford the larger headline type', repository: { nameWithOwner: 'acme/site' }, comments: { totalCount: 4 }, labels: { nodes: [{ name: 'bug' }, { name: 'ui' }, { name: 'p3' }] } };
-  const full = run(inbox({ reviews: [issue(9, { opened: 24 * 3, node })] }), { options: { details: 'none' } }).next;
-  assert.deepEqual(full, { kind: 'issue', action: 'Review', broken: false, needs_you: true, title: node.title, middle: 'A title of more than sixty characters cannot afford...', brief: 'A title of more than sixty characters...', reason: 'sam is waiting for your review', where: 'acme/site #9', where_short: 'site #9', open: '1h', since: 'Updated', since_text: '1h ago',
-    notes: ['4 comments', 'bug', 'ui'], detail: 'sam is waiting for your review · 4 comments · bug · ui', size: 0 });
-  assert.deepEqual(run(inbox({ reviews: [pull(9, { node: { ...node, reviewDecision: 'APPROVED', comments: { totalCount: 1 } } })] })).next.notes, ['Approved', '1 comment', 'bug', 'ui']);
-  // Short headlines can afford larger type.
-  const size = title => run(inbox({ reviews: [pull(1, { node: { title } })] })).next.size;
-  assert.deepEqual(['x'.repeat(16), 'x'.repeat(17), 'x'.repeat(60), 'x'.repeat(61)].map(size), [2, 1, 1, 0]);
-});
-
-test('the lead headline and the line under it are cut at a word to what their lines hold', () => {
-  const next = (title, node = {}) => run(inbox({ reviews: [pull(1, { node: { title, ...node } })] })).next;
-  const words = length => `${'abcd efg '.repeat(40).slice(0, length - 1)}z`;
-  const limits = [['title', LEAD_TITLE], ['middle', LEAD_MIDDLE], ['brief', LEAD_BRIEF]];
-  assert.ok(LEAD_BRIEF < LEAD_MIDDLE && LEAD_MIDDLE < LEAD_TITLE && LEAD_TITLE < LEAD_DETAIL);
-  for (const [field, limit] of limits) {
-    // At or under the limit nothing is cut.
-    for (const length of [1, limit - 1, limit]) assert.equal(next(words(length))[field], words(length), `${field} of ${length}`);
-    // Past it the text stops at a whole word, with room left for the dots.
-    for (const length of [limit + 1, limit + 2, limit + 7, limit * 2, 300]) {
-      const text = next(words(length))[field];
-      const stem = text.slice(0, -3);
-      assert.ok(text.endsWith('...') && text.length <= limit, `${field} of ${length}: ${text}`);
-      assert.ok(words(length).startsWith(`${stem} `) && !stem.endsWith(' '), `${field} of ${length} stops at a word: ${text}`);
-      assert.ok(stem.length > limit - 12, `${field} of ${length} keeps what fits: ${text}`);
-    }
-  }
-  // The same headline at its three lengths: whole in the full view, cut for the narrow column, cut shorter for the small views.
-  const headline = 'Speed up cold starts by loading the route table lazily instead of at import time';
-  assert.deepEqual([LEAD_TITLE, LEAD_MIDDLE, LEAD_BRIEF, LEAD_DETAIL], [78, 56, 44, 120]);
-  assert.deepEqual(limits.map(([field]) => next(headline)[field]), ['Speed up cold starts by loading the route table lazily instead of at import...', 'Speed up cold starts by loading the route table...', 'Speed up cold starts by loading the route...']);
-  assert.equal(next('Return 409 when a booking overlaps an existing hold').brief, 'Return 409 when a booking overlaps an...');
-  // Punctuation left hanging at the cut goes before the dots.
-  assert.equal(next('Fix the parser: handle nested quotes, escapes, and unicode in string literals').brief, 'Fix the parser: handle nested quotes...');
-  assert.equal(next('Tidy up the release notes for version 2 - and then publish them to the site').brief, 'Tidy up the release notes for version 2...');
-  assert.equal(next('Bump lodash from 4.17.20 to 4.17.21. Afterwards refresh the lockfile').brief, 'Bump lodash from 4.17.20 to 4.17.21...');
-  // The line under the headline joins the reason, the note, the comments and the labels, and is cut the same way.
-  const labels = { labels: { nodes: [{ name: 'needs a much longer look from the platform team' }, { name: 'blocked on the upstream release of the renderer' }] } };
-  const lead = next('Short', { reviewDecision: 'APPROVED', comments: { totalCount: 12 }, ...labels });
-  const joined = 'sam is waiting for your review · Approved · 12 comments · needs a much longer look from the platform team · blocked on the upstream release of the renderer';
-  assert.deepEqual([lead.reason, lead.notes, lead.brief, lead.middle, lead.title], ['sam is waiting for your review', ['Approved', '12 comments', labels.labels.nodes[0].name, labels.labels.nodes[1].name], 'Short', 'Short', 'Short']);
-  assert.equal(lead.detail, 'sam is waiting for your review · Approved · 12 comments · needs a much longer look from the platform team · blocked...');
-  assert.ok(lead.detail.length <= LEAD_DETAIL && joined.startsWith(`${lead.detail.slice(0, -3)} `));
-  assert.equal(next('Short', { comments: { totalCount: 1 } }).detail, 'sam is waiting for your review · 1 comment');
-  // A separator left at the cut is dropped as well.
-  const filler = 'x'.repeat(LEAD_DETAIL - 38);
-  const edge = next('Short', { labels: { nodes: [{ name: filler }, { name: 'tail' }] } });
-  assert.equal(edge.detail, `sam is waiting for your review · ${filler}...`);
-  // Headline size still follows the whole title.
-  assert.equal(next(words(61)).size, 0);
 });
 
 // shorten() keeps most - 2 characters before the dots, so a cut that finds no space late enough comes out
 // one character over its limit. Reported; the assertions allow that one character until it is settled.
-test('a headline with no word to cut at is cut mid-word', () => {
-  const next = title => run(inbox({ reviews: [pull(1, { node: { title } })] })).next;
-  for (const [field, limit] of [['title', LEAD_TITLE], ['middle', LEAD_MIDDLE], ['brief', LEAD_BRIEF]]) {
-    assert.equal(next('x'.repeat(limit))[field], 'x'.repeat(limit));
-    for (const title of ['x'.repeat(limit + 1), 'x'.repeat(300), `ab ${'x'.repeat(300)}`]) {
-      const text = next(title)[field];
-      assert.ok(text.endsWith('...') && title.startsWith(text.slice(0, -3)), `${field}: ${text}`);
-      assert.ok(text.length <= limit + 1 && text.length >= limit - 1, `${field}: ${text.length} characters for a limit of ${limit}`);
-    }
-  }
-});
-
-test('with nothing needing you the lead is the first item and says so', () => {
-  // An issue you opened yourself is not news.
-  const result = run(inbox({ mine: [pull(1, { node: { reviewDecision: 'REVIEW_REQUIRED' } }), pull(2, { opened: 900 })], issues: [issue(3, { node: { author: { login: 'kit' } } })] }));
-  assert.deepEqual([result.next.title, result.next.needs_you, result.next.action], ['Pull 1', false, 'In review']);
-  assert.deepEqual([result.needs_you, result.needs_label], [0, 'Nothing is waiting on you']);
-  assert.deepEqual(result.queue.map(row => row.title), ['Pull 2', 'Issue 3']);
-  // The label counts what else needs the reader once the lead is taken.
-  const label = sections => { const { needs_you, needs_label } = run(inbox(sections)); return [needs_you, needs_label]; };
-  assert.deepEqual(label({ reviews: [pull(1)], mine: [pull(2)] }), [1, 'The rest can wait']);
-  assert.deepEqual(label({ reviews: [pull(1), pull(2)], mine: [pull(3)] }), [2, '1 more needs you']);
-  assert.deepEqual(label({ reviews: [pull(1), pull(2), pull(3)] }), [3, '2 more need you']);
-});
-
-test('the lead leaves the board but not the counts, and a group it empties disappears', () => {
-  const sections = { reviews: [pull(1)], mine: [pull(2), pull(3)] };
-  const result = run(inbox(sections));
-  assert.equal(result.layout, 'both');
-  assert.equal(result.next.title, 'Pull 1');
-  assert.deepEqual(result.groups.map(group => [group.heading, group.count_label, group.items.map(item => item.title)]), [['Your pull requests', '2', ['Pull 2', 'Pull 3']]]);
-  assert.deepEqual(result.counts.map(entry => [entry.key, entry.count, entry.count_label]), [['mine', 2, '2'], ['reviews', 1, '1']]);
-  assert.deepEqual([result.total, result.listed], [3, 2]);
-  // A group that keeps other rows keeps its full count.
-  const shared = run(inbox({ reviews: [pull(1), pull(4)], mine: [pull(2)] }));
-  assert.deepEqual(shared.groups.map(group => [group.heading, group.count_label, group.items.map(item => item.title)]), [['Your pull requests', '1', ['Pull 2']], ['Review requests', '2', ['Pull 4']]]);
-  // List only has no lead, so nothing is taken out.
-  const listed = list(sections);
-  assert.equal(listed.layout, 'list');
-  assert.equal(listed.next, null);
-  assert.deepEqual(titles(listed), [['Pull 2', 'Pull 3'], ['Pull 1']]);
-  // The queue is in priority order, not the board's: the review request is the one item waiting on the reader.
-  assert.deepEqual(listed.queue.map(row => row.title), ['Pull 1', 'Pull 2', 'Pull 3']);
-  assert.deepEqual([listed.total, listed.listed, listed.solo], [3, 3, false]);
-  assert.deepEqual([listed.needs_you, listed.needs_label], [1, '1 more needs you']);
-});
-
-test('a lead with nothing behind it is solo', () => {
-  const only = run(inbox({ reviews: [pull(1)], mine: [] }));
-  assert.ok(only.solo && !only.all_clear);
-  assert.equal(only.next.title, 'Pull 1');
-  assert.deepEqual([only.groups, only.queue, only.listed, only.total], [[], [], 0, 1]);
-  assert.deepEqual([only.needs_you, only.needs_label], [1, 'The rest can wait']);
-  assert.equal(run(inbox({ mine: [pull(1)] })).needs_label, 'Nothing is waiting on you');
-  assert.equal(run(inbox({ reviews: [pull(1)], mine: [pull(2)] })).solo, false);
-  // Without a lead a single item is an ordinary one-row list.
-  const listed = list({ reviews: [pull(1)] });
-  assert.ok(!listed.solo && listed.next === null);
-  assert.deepEqual(titles(listed), [['Pull 1']]);
-  assert.equal(run(inbox({ reviews: [pull(1)] }), { options: { layout: 'counts' } }).solo, false);
-});
-
 const SCREENS = ['OG landscape', 'OG portrait', 'X landscape', 'X portrait'];
-const GROUPED = ['full', 'half_vertical'];
-const QUEUED = ['half_horizontal', 'quadrant'];
-// The rows of each group a screen shows, and the queue rows it shows, read back from the visibility bits.
-const shown = (result, view, screen) => result.groups.map(group => group.items.filter(item => item.v[GROUPED.indexOf(view)] & 1 << screen).length);
-const queued = (result, view, screen) => result.queue.filter(row => row.v[QUEUED.indexOf(view)] & 1 << screen).length;
-// Rows to a line on one screen, from the grid classes the view is given.
-const across = (result, view, screen) => Number(/grid--cols-(\d)$/.exec(result.cls[view].grid.split(' ')[screen])[1]);
-const grid = cols => ['', 'portrait:', 'lg:', 'lg:portrait:'].map((prefix, screen) => `${prefix}grid--cols-${cols[screen]}`).join(' ');
+const VIEWS = ['full', 'half_horizontal', 'half_vertical', 'quadrant'];
+const PREFIXES = ['', 'portrait:', 'lg:', 'lg:portrait:'];
+// The rows of each group a screen shows, read back from the visibility bits.
+const shown = (result, view, screen) => result.groups.map(group => group.items.filter(item => item.v[VIEWS.indexOf(view)] & 1 << screen).length);
+// Rows to a line on one screen, from the grid classes the view is given, and groups side by side.
+const columns = (result, view, screen, key) => Number(/grid--cols-(\d)$/.exec(result.cls[view][key].split(' ')[screen])[1]);
+const across = (result, view, screen) => columns(result, view, screen, 'grid');
+const abreast = (result, view, screen) => columns(result, view, screen, 'board');
+const grid = cols => PREFIXES.map((prefix, screen) => `${prefix}grid--cols-${cols[screen]}`).join(' ');
 const ONE_COLUMN = grid([1, 1, 1, 1]);
-const mask = counts => position => counts.reduce((bits, count, screen) => bits + (position < count ? 1 << screen : 0), 0);
-
-// The layout each screen should get, worked out from the measured capacities by the rule as the transform's
-// comments state it, but dealt a different way: one line at a time, group after group, until lines or rows run out.
-function expectedBoard(result, view) {
-  const mode = result.next ? 'both' : 'list';
-  const sizes = result.groups.map(group => group.items.length);
-  // The full view draws meta as a second line; the narrow view moves the repository there too.
-  const line = result.groups.some(group => group.items.some(item => (view === 'full' ? item.meta : item.line))) ? 0 : 1;
-  const heading = result.groups.some(group => group.heading) ? HEADING[line] : 0;
-  const needed = sizes.reduce((sum, size) => sum + size, 0) + sizes.length * heading;
-  return [0, 1, 2, 3].map(screen => {
-    const fit = room(view, mode, line, screen);
-    // Only the full view pairs, only in landscape, and only when one column cannot hold everything.
-    const cols = view === 'full' && screen % 2 === 0 && needed > fit ? 2 : 1;
-    const groups = sizes.length ? Math.max(1, Math.min(sizes.length, Math.floor(fit / (heading + 1)))) : 0;
-    const want = sizes.slice(0, groups).map(size => Math.ceil(size / cols));
-    const lines = want.map(() => 0);
-    let left = Math.max(groups, Math.floor(fit - groups * heading));
-    while (left > 0 && lines.some((count, index) => count < want[index])) {
-      for (let index = 0; index < groups && left > 0; index += 1) if (lines[index] < want[index]) { lines[index] += 1; left -= 1; }
-    }
-    return { fit, heading, cols, rows: sizes.map((size, index) => (index < groups ? Math.min(size, lines[index] * cols) : 0)) };
-  });
-}
-// The queue rows each screen should show: whole lines only, two rows to a line where a strip with no lead pairs.
-function expectedQueue(result, view) {
-  const mode = result.next ? 'both' : 'list';
-  return [0, 1, 2, 3].map(screen => {
-    const fit = room(view, mode, 1, screen);
-    const cols = view === 'half_horizontal' && !result.next && screen % 2 === 0 && result.queue.length > fit ? 2 : 1;
-    return { cols, rows: Math.min(result.queue.length, Math.floor(fit) * cols) };
-  });
-}
-
-test('the queue is everything but the lead in priority order, cut to each small screen', async () => {
-  const result = run(await fixture('inbox'));
-  // The rest of what is assigned, your stuck and approved pull requests, review requests from people (each most recently updated first),
-  // a person's incoming pull request and new issue, the bots' review request and pull request, then what waits on others: your pull
-  // requests and the issue you opened yourself.
-  assert.equal(result.next.title, 'Bookings made at midnight UTC land on the wrong day');
-  assert.deepEqual(result.queue.map(row => [row.word, row.title]), [
-    ['ASSIGNED', 'Search ignores words with apostrophes'], ['ASSIGNED', 'Document the tile cache settings'],
-    ['CHANGES', 'Paginate the availability endpoint'], ['APPROVED', 'Export a week of notes as one Markdown file'],
-    ['REVIEW', 'Cache tile lookups behind a read-through layer'], ['REVIEW', 'Return 409 when a booking overlaps an existing hold'],
-    ['INCOMING', 'Sort the tag list alphabetically'], ['ISSUE', 'Export loses the tags on archived notes'],
-    ['REVIEW', 'Bump the map renderer to 4.2 and drop the WebGL1 fallback'], ['INCOMING', 'Bump the Markdown parser to 3.1'],
-    ['RUNNING', 'Replace the hand-rolled debounce in the search box'], ['DRAFT', 'Add the high-contrast palette'], ['ISSUE', 'Write the import guide']]);
-  assert.deepEqual(result.queue.map(row => [row.g, row.level]), [[9, 0], [8, 0], [0, 2], [3, 1], [4, 1], [4, 1], [8, 0], [9, 0], [4, 1], [8, 0], [5, 0], [7, 0], [9, 0]]);
-  assert.deepEqual(result.queue.map(row => row.age), ['20h', '3d', '1h', '5h', '2h', '7h', '4h', '6h', '1d', '1d', '1d', '2d', '3d']);
-  // Updated within the last day, which is marked unless that is switched off.
-  assert.deepEqual(result.queue.map(row => row.fresh), [true, false, true, true, true, true, true, true, false, false, false, false, false]);
-  assert.ok(result.queue.every(row => Object.keys(row).join() === 'g,level,word,title,age,fresh,v'));
-  // v is [half horizontal, quadrant]: a row is shown on the screens that have a whole line for it, and beside the lead nothing pairs.
-  const strip = expectedQueue(result, 'half_horizontal');
-  const postcard = expectedQueue(result, 'quadrant');
-  assert.deepEqual(result.queue.map(row => row.v), result.queue.map((row, position) => [mask(strip.map(screen => screen.rows))(position), mask(postcard.map(screen => screen.rows))(position)]));
-  assert.deepEqual(strip.map(screen => screen.rows), [0, 1, 2, 3].map(screen => Math.min(13, Math.floor(room('half_horizontal', 'both', 1, screen)))));
-  assert.deepEqual([0, 1, 2, 3].map(screen => queued(result, 'quadrant', screen)), postcard.map(screen => screen.rows));
-  assert.ok(queued(result, 'quadrant', 0) >= 1 && queued(result, 'quadrant', 0) < queued(result, 'quadrant', 1), 'the landscape quadrant has the least room');
-  assert.equal(result.cls.half_horizontal.grid, ONE_COLUMN);
-  assert.equal(result.cls.quadrant.grid, ONE_COLUMN);
-  // List only starts the queue with what would have led, and a landscape strip pairs its rows when one column cannot hold them.
-  const listed = run(await fixture('inbox'), { options: { layout: 'list' } });
-  assert.deepEqual(listed.queue.map(row => row.title), ['Bookings made at midnight UTC land on the wrong day', ...result.queue.map(row => row.title)]);
-  const wide = expectedQueue(listed, 'half_horizontal');
-  assert.equal(listed.cls.half_horizontal.grid, grid(wide.map(screen => screen.cols)));
-  assert.deepEqual([wide[0].cols, wide[1].cols, wide[3].cols], [2, 1, 1], 'fourteen rows are more than a TRMNL OG strip holds in one column');
-  assert.deepEqual([0, 1, 2, 3].map(screen => queued(listed, 'half_horizontal', screen)), wide.map(screen => screen.rows));
-  assert.deepEqual([0, 1, 2, 3].map(screen => queued(listed, 'quadrant', screen)), expectedQueue(listed, 'quadrant').map(screen => screen.rows));
-  assert.equal(listed.cls.quadrant.grid, ONE_COLUMN);
-  const short = run(inbox({ reviews: times(3, index => pull(index)) }), { options: { layout: 'list' } });
-  assert.equal(short.cls.half_horizontal.grid, ONE_COLUMN);
-  // The queue stops at its limit however long the inbox is, and keeps its order when the board is regrouped.
-  const busy = await fixture('busy');
-  assert.equal(run(busy).queue.length, QUEUE_LIMIT);
-  assert.equal(run(busy, { options: { layout: 'list' } }).queue.length, QUEUE_LIMIT);
-  assert.deepEqual(run(busy, { options: { layout: 'list' } }).queue.slice(1).map(row => row.title), run(busy).queue.slice(0, QUEUE_LIMIT - 1).map(row => row.title));
-  assert.deepEqual(run(busy, { options: { group_by: 'repository' } }).queue.map(row => row.title), run(busy).queue.map(row => row.title));
-});
-
-test('every screen shares its lines fairly between groups', async () => {
-  for (const options of [{}, { layout: 'list' }]) {
-    const result = run(await fixture('inbox'), { options });
-    const mode = options.layout ? 'list' : 'both';
-    const sizes = result.groups.map(group => group.items.length);
-    assert.deepEqual(sizes, options.layout ? [3, 4, 3, 2, 2] : [2, 4, 3, 2, 2]);
-    const full = expectedBoard(result, 'full');
-    const column = expectedBoard(result, 'half_vertical');
-    for (const screen of [0, 1, 2, 3]) {
-      assert.deepEqual(shown(result, 'full', screen), full[screen].rows, `full ${SCREENS[screen]}`);
-      assert.deepEqual(shown(result, 'half_vertical', screen), column[screen].rows, `half vertical ${SCREENS[screen]}`);
-      // Five short groups: a screen shows every one it has a heading and a line for, from the first.
-      for (const [view, board] of [['full', full], ['half_vertical', column]]) {
-        const groups = Math.min(5, Math.floor(board[screen].fit / (board[screen].heading + 1)));
-        assert.deepEqual(board[screen].rows.map(Boolean), sizes.map((size, index) => index < groups), `${view} ${SCREENS[screen]}`);
-      }
-    }
-    // Under the lead, TRMNL OG landscape has room for four headings with a line each, so the last group waits; every other screen shows all five.
-    const all = [true, true, true, true];
-    const fourOnOg = [false, true, true, true];
-    assert.deepEqual(full.map(screen => screen.rows.every(Boolean)), options.layout ? all : fourOnOg);
-    assert.deepEqual(column.map(screen => screen.rows.every(Boolean)), options.layout ? all : fourOnOg);
-    if (!options.layout) assert.deepEqual([full[0].rows[4], column[0].rows[4]], [0, 0]);
-    // v is [full, half vertical]: one bit per screen that shows the row.
-    assert.deepEqual(result.groups.map(group => group.items.map(item => item.v)),
-      sizes.map((size, index) => times(size, position => [mask(full.map(screen => screen.rows[index]))(position - 1), mask(column.map(screen => screen.rows[index]))(position - 1)])));
-    // take is the most rows any screen shows (the loop limit in the view), and the heading shows wherever a row does:
-    // on every screen (15), or on all but TRMNL OG landscape (14) for the group that waits there.
-    const heads = options.layout ? [15, 15, 15, 15, 15] : [15, 15, 15, 15, 14];
-    assert.deepEqual(result.groups.map(group => [group.take_full, group.head_full]), sizes.map((size, index) => [Math.max(...full.map(screen => screen.rows[index])), heads[index]]));
-    assert.deepEqual(result.groups.map(group => [group.take_half_vertical, group.head_half_vertical]), sizes.map((size, index) => [Math.max(...column.map(screen => screen.rows[index])), heads[index]]));
-    const rows = sizes.reduce((sum, count) => sum + count, 0);
-    const total = (view, screen) => shown(result, view, screen).reduce((sum, count) => sum + count, 0);
-    // The full view shows every row on a screen exactly when the rows and their five headings fit its measured lines, two to a line in landscape.
-    for (const screen of [0, 1, 2, 3]) {
-      const lines = sizes.reduce((sum, size) => sum + Math.ceil(size / full[screen].cols), 0) + sizes.length * HEADING[1];
-      assert.equal(total('full', screen) === rows, lines <= room('full', mode, 1, screen), `full ${SCREENS[screen]}`);
-    }
-    // Without a lead that is every screen; under the lead TRMNL OG is short of lines in both orientations.
-    assert.deepEqual([0, 1, 2, 3].map(screen => total('full', screen) === rows), options.layout ? [true, true, true, true] : [false, false, true, true]);
-    // The narrow column puts the repository on a second line, so no screen of either device shows everything.
-    for (const screen of [0, 1, 2, 3]) {
-      assert.ok(rows + sizes.length * HEADING[0] > room('half_vertical', mode, 0, screen), SCREENS[screen]);
-      assert.ok(total('half_vertical', screen) < rows, SCREENS[screen]);
-      // What is held back is less than a line's worth of room short of fitting.
-      const used = total('half_vertical', screen) + shown(result, 'half_vertical', screen).filter(Boolean).length * HEADING[0];
-      assert.ok(room('half_vertical', mode, 0, screen) - used < 1, `${SCREENS[screen]}: ${used} lines used`);
-    }
-    // Portrait holds more than landscape on both devices.
-    for (const device of [0, 2]) assert.ok(total('half_vertical', device) < total('half_vertical', device + 1), SCREENS[device]);
-  }
-});
+// The full view draws meta as a second line; the narrow view moves the repository there too; the small ones have one line.
+const lineOf = (result, view) => (result.groups.some(group => group.items.some(item => (view === 'full' ? item.meta : view === 'half_vertical' && item.line))) ? 0 : 1);
+const headingOf = (result, view) => (result.groups.some(group => group.heading) ? HEADING[lineOf(result, view)] : 0);
 
 // What the sharing rule guarantees on every screen of every view, checked against the measured capacities.
 function assertShared(result, label) {
-  const mode = result.next ? 'both' : 'list';
   const sizes = result.groups.map(group => group.items.length);
-  for (const view of GROUPED) {
-    const slot = GROUPED.indexOf(view);
-    // The full view draws meta as a second line; the narrow view moves the repository there too.
-    const line = result.groups.some(group => group.items.some(item => (view === 'full' ? item.meta : item.line))) ? 0 : 1;
-    const heading = result.groups.some(group => group.heading) ? HEADING[line] : 0;
+  for (const view of VIEWS) {
+    const slot = VIEWS.indexOf(view);
+    const heading = headingOf(result, view);
+    const needed = sizes.reduce((sum, size) => sum + size, 0) + sizes.length * heading;
     const rows = [0, 1, 2, 3].map(screen => shown(result, view, screen));
     for (const screen of [0, 1, 2, 3]) {
       const where = `${label}: ${view} ${SCREENS[screen]} shows ${rows[screen]} of ${sizes}`;
-      const fit = room(view, mode, line, screen);
+      const fit = room(view, lineOf(result, view), screen);
       const cols = across(result, view, screen);
-      assert.deepEqual({ cols, rows: rows[screen] }, { cols: expectedBoard(result, view)[screen].cols, rows: expectedBoard(result, view)[screen].rows }, where);
+      const beside = abreast(result, view, screen);
+      // Only landscape screens that one column overfills use two: rows in the full view, groups in the strip.
+      const crowded = screen % 2 === 0 && needed > fit;
+      const strip = view === 'half_horizontal' && sizes.length > 1;
+      assert.equal(cols, crowded && (view === 'full' || (view === 'half_horizontal' && !strip)) ? 2 : 1, where);
+      assert.equal(beside, crowded && strip ? 2 : 1, where);
       const lines = rows[screen].map(count => Math.ceil(count / cols));
       const visible = rows[screen].filter(Boolean).length;
-      const used = lines.reduce((sum, count) => sum + count, 0) + visible * heading;
+      // Groups side by side are as tall as the taller of the two.
+      const tall = [];
+      for (let index = 0; index < visible; index += beside) tall.push(Math.max(...lines.slice(index, index + beside)));
+      const used = tall.reduce((sum, count) => sum + count, 0) + tall.length * heading;
       assert.ok(used <= fit, `${where}: ${used} lines in ${fit}`);
       // Groups are dropped from the end, never from the middle, and only when one more heading and row would not fit.
       assert.ok(rows[screen].every((count, index) => count > 0 || rows[screen].slice(index).every(later => later === 0)), where);
-      assert.ok(visible === sizes.length || (visible + 1) * (heading + 1) > fit, where);
+      assert.ok(visible === sizes.length || (tall.length + 1) * (heading + 1) > fit, where);
       // A group has fewer lines than another only by one, or because it has no more rows.
       rows[screen].forEach((count, index) => assert.ok(count === 0 || count === sizes[index] || lines[index] >= Math.max(...lines) - 1, where));
-      // Rows are held back only when less than a line is left.
-      if (rows[screen].some((count, index) => count > 0 && count < sizes[index])) assert.ok(fit - used < 1, `${where}: ${used} lines in ${fit}`);
+      // Rows are held back only when less than a line is left (for each pair of groups, where they sit side by side).
+      if (rows[screen].some((count, index) => count > 0 && count < sizes[index])) assert.ok(fit - used < (beside === 2 ? tall.length + Math.max(...lines) * (tall.length - 1) + 1 : 1), `${where}: ${used} lines in ${fit}`);
     }
     result.groups.forEach((group, index) => {
       // A row is shown wherever the row after it is; the heading goes with the first row.
@@ -817,60 +306,41 @@ function assertShared(result, label) {
       assert.equal(group[`take_${view}`], Math.max(...rows.map(counts => counts[index])), `${label}: ${view} group ${index}`);
     });
   }
-  for (const view of QUEUED) {
-    const slot = QUEUED.indexOf(view);
-    for (const screen of [0, 1, 2, 3]) assert.equal(queued(result, view, screen), Math.min(result.queue.length, Math.floor(room(view, mode, 1, screen)) * across(result, view, screen)), `${label}: ${view} ${SCREENS[screen]}`);
-    assert.equal(result.cls[view].grid, grid(expectedQueue(result, view).map(screen => screen.cols)), `${label}: ${view}`);
-    assert.ok(result.queue.every((row, position) => position === 0 || (row.v[slot] & ~result.queue[position - 1].v[slot]) === 0), `${label}: ${view}`);
-  }
 }
+
+test('every screen shares its lines fairly between groups', async () => {
+  const result = run(await fixture('inbox'));
+  assertShared(result, 'inbox');
+  // On both models every section of a working day has a heading and a row in the two large views.
+  for (const view of ['full', 'half_vertical']) for (const screen of [0, 1, 2, 3]) assert.ok(shown(result, view, screen).every(Boolean), `${view} ${SCREENS[screen]}`);
+  // The full view shows every row of it.
+  for (const screen of [0, 1, 2, 3]) assert.deepEqual(shown(result, 'full', screen), [3, 4, 3, 2, 2], SCREENS[screen]);
+  // The strip sets groups side by side in landscape only.
+  assert.equal(result.cls.half_horizontal.board, grid([2, 1, 2, 1]));
+  for (const view of ['full', 'half_vertical', 'quadrant']) assert.equal(result.cls[view].board, ONE_COLUMN, view);
+});
 
 test('a long group cannot crowd out the others, and spare lines are reused', async () => {
   const result = run(await fixture('busy'), { options: { mentions: 'on', issues: 'on' } });
   assert.equal(result.groups.length, 8);
   assert.deepEqual(result.counts.map(entry => [entry.key, entry.count_label]), [['assigned', '12'], ['mine', '27'], ['reviews', '14'], ['mentions', '143'], ['issues', '1.2K'], ['incoming', '16'], ['custom_1', '8'], ['custom_2', '6']]);
-  // The lead is one of the twelve assigned items, and ten incoming pull requests came back of the sixteen.
-  assert.deepEqual(result.groups.map(group => group.items.length), [11, 12, 12, 12, 12, 10, 8, 6]);
-  for (const view of GROUPED) {
-    const expected = expectedBoard(result, view);
-    for (const screen of [0, 1, 2, 3]) {
-      const rows = shown(result, view, screen);
-      assert.deepEqual(rows, expected[screen].rows, `${view} ${SCREENS[screen]}`);
-      // Eight groups of up to twelve rows never all fit, so no group gets more than a line over another, and the first is never starved.
-      const lines = rows.filter(Boolean).map(count => Math.ceil(count / expected[screen].cols));
-      assert.ok(lines.length >= 2 && Math.max(...lines) - Math.min(...lines) <= 1, `${view} ${SCREENS[screen]}: ${rows}`);
-      // Every group a screen has no room for is one a heading and a row would not fit.
-      assert.equal(lines.length, Math.min(8, Math.floor(expected[screen].fit / (expected[screen].heading + 1))), `${view} ${SCREENS[screen]}: ${rows}`);
-    }
-    assert.deepEqual(result.groups.map(group => group[`head_${view}`]), result.groups.map((group, index) => mask(expected.map(screen => screen.rows[index]))(0)), view);
-  }
-  // A short group takes what it has and the long one takes the lines that leaves.
-  const uneven = run(inbox({ assigned: [issue(1), issue(2)], mine: times(12, index => pull(index + 9)) }));
-  assert.equal(uneven.next.title, 'Issue 1');
-  assert.deepEqual(uneven.groups.map(group => [group.heading, group.items.length]), [['Assigned to you', 1], ['Your pull requests', 12]]);
-  for (const view of GROUPED) {
-    const expected = expectedBoard(uneven, view);
-    for (const screen of [0, 1, 2, 3]) {
-      const [short, long] = shown(uneven, view, screen);
-      assert.deepEqual([short, long], expected[screen].rows, `${view} ${SCREENS[screen]}`);
-      const lines = Math.floor(expected[screen].fit - 2 * expected[screen].heading) - 1;
-      assert.deepEqual([short, long], [1, Math.min(12, lines * expected[screen].cols)], `${view} ${SCREENS[screen]}`);
-    }
-  }
-  // The same when the long group is drawn first: the short one keeps its line.
-  const reversed = run(inbox({ reviews: [pull(1), pull(2)], mine: times(12, index => pull(index + 9)) }));
-  assert.deepEqual(reversed.groups.map(group => [group.heading, group.items.length]), [['Your pull requests', 12], ['Review requests', 1]]);
-  for (const view of GROUPED) {
-    const expected = expectedBoard(reversed, view);
-    for (const screen of [0, 1, 2, 3]) {
-      const lines = Math.floor(expected[screen].fit - 2 * expected[screen].heading) - 1;
-      assert.deepEqual(shown(reversed, view, screen), [Math.min(12, lines * expected[screen].cols), 1], `${view} ${SCREENS[screen]}`);
+  // Ten incoming pull requests came back of the sixteen.
+  assert.deepEqual(result.groups.map(group => group.items.length), [12, 12, 12, 12, 12, 10, 8, 6]);
+  // A short group takes what it has and the long one takes the lines that leaves, whichever is drawn first.
+  for (const [sections, short] of [[{ assigned: [issue(1)], mine: times(12, index => pull(index + 9)) }, 0], [{ reviews: [pull(1)], mine: times(12, index => pull(index + 9)) }, 1]]) {
+    const uneven = run(inbox(sections));
+    for (const view of ['full', 'half_vertical', 'quadrant']) {
+      for (const screen of [0, 1, 2, 3]) {
+        const rows = shown(uneven, view, screen);
+        const left = Math.floor(room(view, lineOf(uneven, view), screen) - 2 * headingOf(uneven, view)) - 1;
+        assert.deepEqual([rows[short], rows[1 - short]], [1, Math.min(12, left * across(uneven, view, screen))], `${view} ${SCREENS[screen]}`);
+      }
     }
   }
   // The guarantees hold for every fixture under every arrangement.
   const many = inbox({ reviews: times(20, index => pull(index)), mine: times(20, index => pull(index + 100)), assigned: times(20, index => issue(index + 200)), mentions: times(3, index => issue(index + 300)), issues: [issue(400)], incoming: times(5, index => pull(index + 500)) });
-  const arrangements = [{}, { priority: 'reviews' }, { priority: 'mine', layout: 'list' }, { layout: 'list' }, { group_by: 'repository' }, { group_by: 'none' }, { details: 'none' }, { details: 'status,repo,owner,number,author,age,comments,labels' },
-    { layout: 'list', group_by: 'repository', details: 'status,repo,owner,number,author,age,comments,labels' }, { layout: 'list', group_by: 'none', details: 'none' }, { max_items: 3 }, { max_items: 1, layout: 'list' }, { mine: 'attention', drafts: 'hide' }];
+  const arrangements = [{}, { priority: 'reviews' }, { priority: 'mine' }, { group_by: 'repository' }, { group_by: 'none' }, { details: 'none' }, { details: 'status,repo,owner,number,author,age,comments,labels' },
+    { group_by: 'repository', details: 'status,repo,owner,number,author,age,comments,labels' }, { group_by: 'none', details: 'none' }, { max_items: 3 }, { max_items: 1 }, { mine: 'attention', drafts: 'hide' }];
   for (const [name, data] of [['inbox', await fixture('inbox')], ['busy', await fixture('busy')], ['quiet', await fixture('quiet')], ['clear', await fixture('clear')], ['many', many]]) {
     for (const options of arrangements) assertShared(run(data, { options }), `${name} ${JSON.stringify(options)}`);
   }
@@ -879,35 +349,32 @@ test('a long group cannot crowd out the others, and spare lines are reused', asy
 
 test('lists are capped per group, and an ungrouped list may run longer', () => {
   const many = { reviews: times(20, index => pull(index)), mine: times(20, index => pull(index + 100)), assigned: times(20, index => issue(index + 200)) };
-  // The lead comes out before the cap, so the first group still fills it.
   assert.deepEqual(run(inbox(many)).groups.map(group => group.items.length), [12, 12, 12]);
   assert.deepEqual(run(inbox(many)).groups.map(group => group.count_label), ['20', '20', '20']);
   assert.deepEqual(run(inbox(many), { options: { max_items: 4 } }).groups.map(group => group.items.length), [4, 4, 4]);
-  // Assigned is drawn first and its first item leads, so its group starts at the second.
-  assert.deepEqual(run(inbox(many), { options: { max_items: 2 } }).groups.map(group => [group.heading, group.items.map(item => item.title)]), [['Assigned to you', ['Issue 202', 'Issue 203']], ['Your pull requests', ['Pull 101', 'Pull 102']], ['Review requests', ['Pull 1', 'Pull 2']]]);
-  assert.deepEqual(titles(run(inbox(many), { options: { max_items: 2, priority: 'reviews' } }))[0], ['Pull 2', 'Pull 3']);
+  assert.deepEqual(run(inbox(many), { options: { max_items: 2 } }).groups.map(group => [group.heading, group.items.map(item => item.title)]), [['Assigned to you', ['Issue 201', 'Issue 202']], ['Your pull requests', ['Pull 101', 'Pull 102']], ['Review requests', ['Pull 1', 'Pull 2']]]);
+  assert.deepEqual(titles(run(inbox(many), { options: { max_items: 2, priority: 'reviews' } }))[0], ['Pull 1', 'Pull 2']);
   assert.deepEqual(list(many, { max_items: 99 }).groups.map(group => group.items.length), [12, 12, 12]);
   assert.equal(run(inbox(many), { options: { group_by: 'none' } }).groups[0].items.length, 40);
   assert.equal(run(inbox(many), { options: { group_by: 'none', max_items: 5 } }).groups[0].items.length, 5);
-  // TRMNL OG landscape pairs a long list, two rows to each whole line; a second line under each title or a lead above leaves fewer lines.
+  // TRMNL OG landscape pairs a long list, two rows to each whole line; a second line under each title leaves fewer lines.
   const rows = options => shown(run(inbox(many), { options: { group_by: 'none', ...options } }), 'full', 0)[0];
-  const lines = (mode, line) => Math.floor(room('full', mode, line, 0));
-  assert.equal(rows({}), 2 * lines('both', 1));
-  assert.equal(rows({ details: 'none' }), 2 * lines('both', 1));
-  assert.equal(rows({ details: 'repo,author' }), 2 * lines('both', 0));
-  assert.equal(rows({ details: 'none', layout: 'list' }), 2 * lines('list', 1));
-  assert.ok(lines('both', 0) < lines('both', 1) && lines('both', 1) < lines('list', 1));
+  const lines = line => Math.floor(room('full', line, 0));
+  assert.equal(rows({}), 2 * lines(1));
+  assert.equal(rows({ details: 'none' }), 2 * lines(1));
+  assert.equal(rows({ details: 'repo,author' }), 2 * lines(0));
+  assert.ok(lines(0) < lines(1));
 });
 
 test('the full view pairs rows on a landscape screen only when one column cannot hold them, and spells states out only in one column', async () => {
   const hidden = 'hidden portrait:hidden lg:hidden lg:portrait:hidden';
-  // A lead and two rows: one column everywhere. TRMNL OG portrait is too narrow for the state's word.
-  const small = run(inbox({ reviews: times(3, index => pull(index)) })).cls;
+  // Two rows: one column everywhere. TRMNL OG portrait is too narrow for the state's word.
+  const small = run(inbox({ reviews: times(2, index => pull(index)) })).cls;
   assert.equal(small.full.grid, 'grid--cols-1 portrait:grid--cols-1 lg:grid--cols-1 lg:portrait:grid--cols-1');
   assert.equal(small.full.word, 'portrait:hidden lg:flex lg:portrait:flex');
   // Each landscape screen pairs on its own measure, the word goes where rows pair, and portrait never pairs.
-  for (const result of [run(await fixture('inbox')), run(await fixture('busy')), run(await fixture('inbox'), { options: { layout: 'list' } })]) {
-    const cols = expectedBoard(result, 'full').map(screen => screen.cols);
+  for (const result of [run(await fixture('inbox')), run(await fixture('busy'))]) {
+    const cols = [0, 1, 2, 3].map(screen => across(result, 'full', screen));
     assert.equal(result.cls.full.grid, grid(cols));
     assert.deepEqual([cols[1], cols[3]], [1, 1]);
     const prefixes = ['', 'portrait:', 'lg:', 'lg:portrait:'];
@@ -919,56 +386,51 @@ test('the full view pairs rows on a landscape screen only when one column cannot
   assert.equal(run(await fixture('busy')).cls.full.grid, 'grid--cols-2 portrait:grid--cols-1 lg:grid--cols-2 lg:portrait:grid--cols-1');
   assert.equal(run(await fixture('busy')).cls.full.word, 'hidden portrait:hidden lg:hidden lg:portrait:flex');
   // The change comes exactly where the measured lines run out, and a heading takes its share of them.
-  const full = (rows, options = {}) => run(inbox({ reviews: times(rows + 1, index => pull(index)) }), { options });
+  const full = (rows, options = {}) => run(inbox({ reviews: times(rows, index => pull(index)) }), { options });
   // An unprefixed class is the TRMNL OG landscape one; a shown word there needs no class at all.
   const wordless = (result, screen) => result.cls.full.word.split(' ').includes(`${['', 'portrait:', 'lg:', 'lg:portrait:'][screen]}hidden`);
   for (const screen of [0, 2]) {
-    const rows = Math.floor(room('full', 'both', 1, screen));
+    const rows = Math.floor(room('full', 1, screen));
     const flat = count => full(count, { group_by: 'none' });
     assert.equal(across(flat(rows), 'full', screen), 1, `${SCREENS[screen]} holds ${rows} rows in one column`);
     assert.ok(!wordless(flat(rows), screen), `${SCREENS[screen]} spells the state out in one column`);
     assert.equal(across(flat(rows + 1), 'full', screen), 2, `${SCREENS[screen]} pairs ${rows + 1} rows`);
     assert.ok(wordless(flat(rows + 1), screen), `${SCREENS[screen]} shows the glyph alone once paired`);
-    assert.deepEqual(shown(flat(rows + 1), 'full', screen), [rows + 1]);
+    assert.deepEqual(shown(flat(rows + 1), 'full', screen), [Math.min(40, rows + 1)]);
     assert.equal(across(flat(rows + 1), 'full', screen + 1), 1, 'portrait keeps one column');
   }
-  const headed = Math.floor(room('full', 'both', 1, 0) - HEADING[1]);
-  assert.ok(headed < Math.floor(room('full', 'both', 1, 0)), 'a heading costs TRMNL OG landscape a row');
-  assert.deepEqual([across(full(headed), 'full', 0), across(full(headed + 1), 'full', 0)], [1, 2]);
-  assert.deepEqual(shown(full(headed + 1), 'full', 0), [headed + 1]);
-  // The other views show the glyph alone, and only a strip with no lead pairs.
-  for (const result of [run(await fixture('inbox')), run(await fixture('busy')), run(await fixture('busy'), { options: { layout: 'list' } })]) {
+  // The other views show the glyph alone.
+  for (const result of [run(await fixture('inbox')), run(await fixture('busy'))]) {
     for (const view of ['half_horizontal', 'half_vertical', 'quadrant']) assert.equal(result.cls[view].word, hidden, view);
     for (const view of ['half_vertical', 'quadrant']) assert.equal(result.cls[view].grid, ONE_COLUMN, view);
   }
 });
 
 test('lines to spare buy larger type, one device at a time', async () => {
-  const result = rows => run(inbox({ reviews: times(rows + 1, index => pull(index)) }));
+  const result = rows => run(inbox({ reviews: times(rows, index => pull(index)) }));
   // How full a device is on its tighter screen: under 45% buys the largest type, under 65% the middle size.
-  const tier = (rows, device) => { const filled = (rows + HEADING[1]) / Math.max(1, Math.min(room('full', 'both', 1, device * 2), room('full', 'both', 1, device * 2 + 1))); return filled <= 0.45 ? 2 : filled <= 0.65 ? 1 : 0; };
+  const tier = (rows, device) => { const filled = (rows + HEADING[1]) / Math.max(1, Math.min(room('full', 1, device * 2), room('full', 1, device * 2 + 1))); return filled <= 0.45 ? 2 : filled <= 0.65 ? 1 : 0; };
   // The middle size is the framework's default on TRMNL OG, so it has no class there.
   const title = [['title--small', '', 'title--large'], ['lg:title--base', 'lg:title--large', 'lg:title--xlarge']];
   const side = [['label--small', '', 'label--large'], ['lg:label--base', 'lg:label--large', 'lg:label--xlarge']];
   const seen = new Set();
-  for (const rows of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
+  for (const rows of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
     const { space, cls } = result(rows);
     const tiers = [tier(rows, 0), tier(rows, 1)];
     assert.deepEqual(space.full, tiers, `${rows} rows`);
     assert.equal(cls.full.title, ['title', ...tiers.map((size, device) => title[device][size])].filter(Boolean).join(' '), `${rows} rows`);
     assert.equal(cls.full.side, tiers.map((size, device) => side[device][size]).filter(Boolean).join(' '), `${rows} rows`);
-    assert.ok(tiers[0] <= tiers[1], 'the larger device never has smaller type');
     tiers.forEach((size, device) => seen.add(`${device}:${size}`));
   }
   assert.deepEqual([...seen].sort(), ['0:0', '0:1', '0:2', '1:0', '1:1', '1:2'], 'every size on both devices was exercised');
-  // A lead and one row: everything at its largest.
+  // One row: everything at its largest.
   assert.deepEqual(result(1).cls.full, { title: 'title title--large lg:title--xlarge', side: 'label--large lg:label--xlarge', glyph: 'w--10 h--10 lg:w--12 lg:h--12', inner: 'w--9 h--9 lg:w--11 lg:h--11',
-    grid: ONE_COLUMN, where: 'w--8 lg:w--12', chip: 'w--44 portrait:w--auto lg:w--56 lg:portrait:w--56', word: 'portrait:hidden lg:flex lg:portrait:flex' });
+    grid: ONE_COLUMN, line: 'pr--0 portrait:pr--0 lg:pr--0 lg:portrait:pr--0', board: ONE_COLUMN, where: 'w--8 portrait:w--8 lg:w--12 lg:portrait:w--12', chip: 'w--44 portrait:w--auto lg:w--56 lg:portrait:w--56', word: 'portrait:hidden lg:flex lg:portrait:flex' });
   const inboxResult = run(await fixture('inbox'));
   assert.deepEqual(inboxResult.space, { full: [0, 0], half_horizontal: [0, 0], half_vertical: [0, 0], quadrant: [0, 0] });
-  assert.deepEqual([inboxResult.cls.full.title, inboxResult.cls.full.side, inboxResult.cls.full.where], ['title title--small lg:title--base', 'label--small lg:label--base', 'w--24 lg:w--28']);
+  assert.deepEqual([inboxResult.cls.full.title, inboxResult.cls.full.side, inboxResult.cls.full.where], ['title title--small lg:title--base', 'label--small lg:label--base', 'w--24 portrait:w--24 lg:w--28 lg:portrait:w--28']);
   assert.deepEqual(Object.keys(inboxResult.cls), ['full', 'half_horizontal', 'half_vertical', 'quadrant']);
-  assert.ok(Object.values(inboxResult.cls).every(entry => Object.keys(entry).join() === 'title,side,glyph,inner,grid,where,chip,word'));
+  assert.ok(Object.values(inboxResult.cls).every(entry => Object.keys(entry).join() === 'line,board,title,side,glyph,inner,grid,where,chip,word'));
 });
 
 test('count figures abbreviate and take the largest size their column allows', async () => {
@@ -996,31 +458,27 @@ test('count figures abbreviate and take the largest size their column allows', a
   assert.deepEqual(run(await fixture('busy')).tiles, busy.tiles);
 });
 
-test('layout switches between the lead with its board, the board alone and the counts, and headings always carry counts', async () => {
+test('the layout is the list unless counts are chosen, and headings always carry counts', async () => {
   const data = await fixture('inbox');
-  const both = run(data);
-  assert.equal(both.layout, 'both');
-  assert.ok(both.show_list && both.next);
-  assert.deepEqual(both.groups.map(group => [group.count_label, group.items.length]), [['3', 2], ['4', 4], ['3', 3], ['2', 2], ['2', 2]]);
-  const listed = run(data, { options: { layout: 'list' } });
-  assert.equal(listed.layout, 'list');
-  assert.ok(listed.show_list && listed.next === null);
-  assert.deepEqual(listed.groups.map(group => [group.count_label, group.items.length]), [['3', 3], ['4', 4], ['3', 3], ['2', 2], ['2', 2]]);
-  assert.equal(listed.listed, 14);
+  // Installs saved while the layout could have a lead keep working: that value is the list now.
+  for (const layout of [undefined, 'list', 'both', 'unknown']) {
+    const listed = run(data, { options: { layout } });
+    assert.equal(listed.layout, 'list');
+    assert.ok(listed.show_list);
+    assert.deepEqual(listed.groups.map(group => [group.count_label, group.items.length]), [['3', 3], ['4', 4], ['3', 3], ['2', 2], ['2', 2]]);
+    assert.equal(listed.listed, 14);
+  }
   const counts = run(data, { options: { layout: 'counts' } });
-  assert.equal(counts.layout, 'counts');
-  assert.ok(!counts.show_list && counts.next === null);
-  assert.equal(counts.total, 14);
-  assert.equal(run(data, { options: { layout: 'unknown' } }).layout, 'both');
-  for (const result of [both, listed, counts]) assert.ok(!('show_counts' in result) && !('two_line' in result) && !('strip' in result));
+  assert.deepEqual([counts.layout, counts.show_list, counts.total], ['counts', false, 14]);
 });
 
 test('a section that reports a figure but returns nothing to list falls back to the counts', () => {
   const drafts = { assigned: { issueCount: 25, nodes: [pull(1, { node: { isDraft: true } })] } };
-  for (const layout of ['both', 'list']) {
+  {
+    const layout = 'list';
     const result = run(inbox(drafts), { options: { drafts: 'hide', layout } });
-    assert.deepEqual([result.status, result.show_list, result.all_clear, result.total, result.next, result.solo], ['ok', false, false, 24, null, false], layout);
-    assert.deepEqual([result.groups, result.queue, result.counts.map(entry => entry.count_label)], [[], [], ['24']], layout);
+    assert.deepEqual([result.status, result.show_list, result.all_clear, result.total], ['ok', false, false, 24], layout);
+    assert.deepEqual([result.groups, result.counts.map(entry => entry.count_label)], [[], ['24']], layout);
     assert.equal(result.layout, layout);
   }
   assert.equal(run(inbox({ reviews: { issueCount: 3, nodes: [null, {}] } })).show_list, false);
@@ -1032,13 +490,12 @@ test('a section that reports a figure but returns nothing to list falls back to 
 test('nothing waiting is all clear, and a section with partial errors still shows the rest', async () => {
   const clear = run(await fixture('clear'));
   assert.equal(clear.status, 'ok');
-  assert.ok(clear.all_clear && !clear.solo);
-  assert.deepEqual([clear.groups, clear.queue, clear.next], [[], [], null]);
-  assert.deepEqual([clear.total, clear.needs_you, clear.needs_label], [0, 0, 'Nothing is waiting on you']);
+  assert.ok(clear.all_clear);
+  assert.deepEqual([clear.groups, clear.total], [[], 0]);
   const partial = run({ ...inbox({ reviews: [pull(1)] }), errors: [{ type: 'FORBIDDEN', path: ['mine'], message: 'Resource not accessible by personal access token' }] });
   assert.equal(partial.status, 'ok');
   assert.equal(partial.warning, 'Resource not accessible by personal access token');
-  assert.equal(partial.next.title, 'Pull 1');
+  assert.equal(partial.groups[0].items[0].title, 'Pull 1');
 });
 
 test('every failure becomes a status the views explain', async () => {
@@ -1053,8 +510,6 @@ test('every failure becomes a status the views explain', async () => {
   // Malformed nodes are skipped rather than thrown on.
   const malformed = { reviews: [null, {}, { __typename: 'Discussion' }, { __typename: 'Issue', number: 4 }, issue(5)] };
   assert.deepEqual(titles(list(malformed)), [['Issue 5']]);
-  const led = run(inbox(malformed));
-  assert.deepEqual([led.next.title, led.solo, led.groups], ['Issue 5', true, []]);
 });
 
 test('the update time uses the user time zone, then the offset', async () => {
@@ -1070,13 +525,9 @@ test('a search sent as issue and pull request halves comes back as one section, 
   assert.deepEqual(result.counts.map(entry => [entry.key, entry.count]), [['assigned', 32]]);
   assert.deepEqual(result.groups.map(group => [group.heading, group.count_label]), [['Assigned to you', '32']]);
   assert.deepEqual(titles(result), [['Pull 3', 'Issue 1', 'Pull 4', 'Issue 2']]);
-  // The joined rows are in the chosen order, so the most recently updated of them leads and the rest follow.
-  const led = run(inbox(sections));
-  assert.equal(led.next.title, 'Pull 3');
-  assert.deepEqual(titles(led), [['Issue 1', 'Pull 4', 'Issue 2']]);
   const onlyPulls = run(inbox({ mentions_prs: [pull(8)] }));
   assert.deepEqual(onlyPulls.counts.map(entry => [entry.key, entry.count]), [['mentions', 1]]);
-  assert.deepEqual([onlyPulls.next.title, onlyPulls.next.action], ['Pull 8', 'Reply']);
+  assert.deepEqual(titles(onlyPulls), [['Pull 8']]);
 });
 
 test('a big screen gets larger rows to choose from, each settled once it shows enough', async () => {
@@ -1089,11 +540,11 @@ test('a big screen gets larger rows to choose from, each settled once it shows e
     for (const step of big) {
       assert.equal(step.enough, ['full', 'half_vertical'].includes(view) ? 10 : 4, view);
       assert.match(step.c.title, /^(value value--x?large|title title--x{1,2}large)$/, view);
-      assert.match(step.c.where, /^w--(4|8|12|16|20|24|28|32|36|40|44|48|52|56|60|64|72|80|96)$/, view);
+      assert.match(step.c.where, /^(hidden|w--\d+ portrait:w--\d+)$/, view);
     }
   }
-  // Beside a lead, the small views keep their rows below its headline.
-  assert.ok(result.fit.quadrant.big.every(step => step.c.title.startsWith('title ')));
+  // Only the strip sets groups side by side, where the repository gives way.
+  for (const view of ['full', 'half_horizontal', 'half_vertical', 'quadrant']) assert.equal(result.fit[view].big.some(step => step.c.board === 'grid--cols-2' && step.c.where === 'hidden'), view === 'half_horizontal', view);
   assert.ok(result.fit.full.big.some(step => step.c.grid === 'grid--cols-2'));
 });
 
@@ -1108,49 +559,10 @@ test('a row keeps what every section said about it, wherever it is drawn', () =>
   assert.deepEqual(list({ assigned: [pull(3, { node: { reviewDecision: 'REVIEW_REQUIRED' } })] }).groups[0].items.map(item => item.word), ['OPEN']);
 });
 
-test('an open issue somebody else opened is news, a bot\'s can wait, and your own is only listed', () => {
-  const kit = { author: { login: 'kit' } };
-  const bot = { author: { login: 'dependabot[bot]' } };
-  const sections = { issues: [issue(1, { hours: 5 }), issue(2, { hours: 0.1, node: kit }), issue(3, { hours: 1, node: bot }), issue(4, { hours: 9, node: { author: { login: 'ines' } } })] };
-  const result = run(inbox(sections));
-  // People's issues first, most recently updated first, then the bot's, then your own, however recent.
-  assert.deepEqual([result.next.title, ...result.queue.map(row => row.title)], ['Issue 1', 'Issue 4', 'Issue 3', 'Issue 2']);
-  assert.deepEqual([result.next.action, result.next.reason, result.next.needs_you], ['New issue', 'Opened by sam', true]);
-  assert.deepEqual([result.needs_you, result.needs_label, result.total], [3, '2 more need you', 4]);
-  // The board keeps GitHub's order under its heading, and every row is an issue whoever opened it.
-  const board = list(sections);
-  assert.deepEqual(board.groups.map(group => [group.heading, group.count_label, group.items.map(item => [item.title, item.word, item.g, item.level])]),
-    [['Open issues', '4', [['Issue 1', 'ISSUE', 9, 0], ['Issue 2', 'ISSUE', 9, 0], ['Issue 3', 'ISSUE', 9, 0], ['Issue 4', 'ISSUE', 9, 0]]]]);
-  const lead = (extra, options = {}) => { const { title, action, reason, needs_you } = run(inbox(extra), { options }).next; return [title, action, reason, needs_you]; };
-  // Alone, your own issue leads as something that is not waiting on you, and a bot's as something that can wait.
-  assert.deepEqual(lead({ issues: [issue(2, { node: kit })] }), ['Issue 2', 'Issue', 'Issue opened by kit', false]);
-  assert.deepEqual(lead({ issues: [issue(3, { node: bot })] }), ['Issue 3', 'New issue', 'Opened by dependabot', true]);
-  assert.deepEqual(lead({ issues: [issue(3, { node: { author: { __typename: 'Bot', login: 'renovate' } } }), issue(1, { hours: 900 })] }), ['Issue 1', 'New issue', 'Opened by sam', true]);
-  assert.equal(run(inbox({ issues: [issue(2, { node: kit })] })).needs_label, 'Nothing is waiting on you');
-  for (const priority of ['assigned', 'reviews', 'mine']) {
-    const first = extra => lead(extra, { priority })[0];
-    // Every personal kind and a mention outrank a new issue, however stale they are.
-    assert.equal(first({ issues: [issue(1, { hours: 0.1 })], assigned: [issue(5, { hours: 900 })] }), 'Issue 5', priority);
-    assert.equal(first({ issues: [issue(1, { hours: 0.1 })], reviews: [pull(5, { hours: 900 })] }), 'Pull 5', priority);
-    assert.equal(first({ issues: [issue(1, { hours: 0.1 })], mine: [pull(5, { hours: 900, node: { ...kit, reviewDecision: 'APPROVED' } })] }), 'Pull 5', priority);
-    assert.equal(first({ issues: [issue(1, { hours: 0.1 })], mentions: [issue(5, { hours: 900 })] }), 'Issue 5', priority);
-    // A new issue outranks a bot's review request, a draft, and whatever is not waiting on you.
-    assert.equal(first({ issues: [issue(1, { hours: 900 })], reviews: [pull(5, { hours: 0.1, node: bot })] }), 'Issue 1', priority);
-    assert.equal(first({ issues: [issue(1, { hours: 900 })], incoming: [pull(5, { hours: 0.1, node: { isDraft: true } })] }), 'Issue 1', priority);
-    assert.equal(first({ issues: [issue(1, { hours: 900 })], mine: [pull(5, { hours: 0.1, node: kit })], custom_1: [issue(6, { hours: 0.1 })] }), 'Issue 1', priority);
-    // A bot's issue sits with the other things that can wait, by recency, and still ahead of what is not waiting on you.
-    assert.equal(first({ issues: [issue(3, { hours: 0.1, node: bot })], incoming: [pull(5, { hours: 900 })] }), 'Pull 5', priority);
-    assert.equal(first({ issues: [issue(3, { hours: 2, node: bot })], reviews: [pull(5, { hours: 1, node: bot })] }), 'Pull 5', priority);
-    assert.equal(first({ issues: [issue(3, { hours: 1, node: bot })], reviews: [pull(5, { hours: 2, node: bot })] }), 'Issue 3', priority);
-    assert.equal(first({ issues: [issue(3, { hours: 900, node: bot })], mine: [pull(5, { hours: 0.1, node: kit })] }), 'Issue 3', priority);
-    // Your own issue waits behind all of them.
-    assert.equal(first({ issues: [issue(2, { hours: 0.1, node: kit })], incoming: [pull(5, { hours: 900, node: bot })] }), 'Pull 5', priority);
-  }
-  // Found by a more pressing section as well, an issue takes that reading: assigned to you, or a mention.
-  assert.deepEqual(lead({ issues: [issue(1)], assigned: [issue(1)] }), ['Issue 1', 'Assigned', 'Opened by sam', true]);
-  assert.deepEqual(lead({ issues: [issue(2, { node: kit })], assigned: [issue(2, { node: kit })] }), ['Issue 2', 'Assigned', 'Assigned to you', true]);
-  assert.deepEqual(lead({ issues: [issue(1)], mentions: [issue(1)] }), ['Issue 1', 'Reply', 'You were mentioned', true]);
-  assert.deepEqual(lead({ issues: [issue(2, { node: kit })], mentions: [issue(2, { node: kit })] }), ['Issue 2', 'Reply', 'You were mentioned', true]);
+test('open issues keep the order GitHub gave them, whoever opened them', () => {
+  const sections = { issues: [issue(1, { hours: 0.1 }), issue(2, { hours: 1, node: { author: { login: 'kit' } } }), issue(3, { hours: 5, node: { author: { login: 'dependabot[bot]' } } })] };
+  assert.deepEqual(list(sections).groups.map(group => [group.heading, group.count_label, group.items.map(item => [item.title, item.word, item.g, item.level])]),
+    [['Open issues', '3', [['Issue 1', 'ISSUE', 9, 0], ['Issue 2', 'ISSUE', 9, 0], ['Issue 3', 'ISSUE', 9, 0]]]]);
 });
 
 test('figures worked out from one page of a longer section are marked as a lower bound', () => {
@@ -1160,34 +572,21 @@ test('figures worked out from one page of a longer section are marked as a lower
   // Forty-five review requests, of which GitHub returned the first twenty.
   const sections = { reviews: { issueCount: 45, nodes: page }, mine: [pull(100, { node: { ...kit, ...site } })] };
   const result = run(inbox(sections));
-  assert.deepEqual([result.next.title, result.needs_you, result.needs_label], ['Pull 1', 20, '19+ more need you']);
   // Section figures are GitHub's own, so they are exact.
   assert.deepEqual(result.counts.map(entry => [entry.key, entry.count, entry.count_label]), [['mine', 1, '1'], ['reviews', 45, '45']]);
   assert.deepEqual(result.groups.map(group => [group.heading, group.count_label]), [['Your pull requests', '1'], ['Review requests', '45']]);
   assert.ok(!result.all_clear && !result.incomplete);
-  // A repository's figure is counted from the rows that came back, the lead among them, so it is a lower bound too.
+  // A repository's figure is counted from the rows that came back, so it is a lower bound too.
   const byRepo = run(inbox(sections), { options: { group_by: 'repository' } });
   assert.deepEqual(byRepo.groups.map(group => [group.heading, group.count_label]), [['site', '1+'], ['app', '20+']]);
-  assert.equal(byRepo.needs_label, '19+ more need you');
   assert.deepEqual(list(sections, { group_by: 'repository', details: ['repo', 'owner'] }).groups.map(group => [group.heading, group.count_label]), [['acme/site', '1+'], ['acme/app', '20+']]);
   assert.deepEqual(run(inbox(sections), { options: { group_by: 'none' } }).groups.map(group => [group.heading, group.count_label]), [['', '']]);
   // A whole page of everything: the figures are exact.
   const whole = { reviews: page, mine: sections.mine };
-  assert.equal(run(inbox(whole)).needs_label, '19 more need you');
   assert.deepEqual(run(inbox(whole), { options: { group_by: 'repository' } }).groups.map(group => [group.heading, group.count_label]), [['site', '1'], ['app', '20']]);
   // Any section that ran past its page makes them a lower bound, even one whose rows are not waiting on you.
   const long = { reviews: [pull(1), pull(2), pull(3)], issues: { issueCount: 1204, nodes: times(20, index => issue(index + 50, { node: kit })) } };
-  assert.deepEqual([run(inbox(long)).needs_you, run(inbox(long)).needs_label], [3, '2+ more need you']);
   assert.deepEqual(run(inbox(long), { options: { group_by: 'repository' } }).groups.map(group => group.count_label), ['23+']);
-  assert.equal(run(inbox({ reviews: [pull(1), pull(2), pull(3)], issues: times(20, index => issue(index + 50, { node: kit })) })).needs_label, '2 more need you');
-  // One more is plural once it may be more than one.
-  const label = reviews => run(inbox({ reviews })).needs_label;
-  assert.equal(label([pull(1), pull(2)]), '1 more needs you');
-  assert.equal(label({ issueCount: 9, nodes: [pull(1), pull(2)] }), '1+ more need you');
-  // Hidden drafts come off the figure before it is compared with the page.
-  const drafts = { assigned: { issueCount: 3, nodes: [pull(1, { node: { isDraft: true } }), issue(2), issue(3)] } };
-  assert.equal(run(inbox(drafts), { options: { drafts: 'hide' } }).needs_label, '1 more needs you');
-  assert.equal(run(inbox({ assigned: { issueCount: 30, nodes: drafts.assigned.nodes } }), { options: { drafts: 'hide' } }).needs_label, '1+ more need you');
 });
 
 test('all clear is only said when every section answered in full and found nothing', async () => {
@@ -1199,11 +598,11 @@ test('all clear is only said when every section answered in full and found nothi
   // A section GitHub refused may be holding something: nothing found is not nothing there.
   const failed = run({ ...clear, errors: refused });
   assert.deepEqual([failed.status, failed.all_clear, failed.incomplete, failed.warning, failed.total], ['ok', false, true, 'Resource not accessible by personal access token', 0]);
-  assert.deepEqual([failed.next, failed.groups, failed.queue, failed.show_list], [null, [], [], false]);
+  assert.deepEqual([failed.groups, failed.show_list], [[], false]);
   const some = run({ ...inbox({ reviews: [pull(1)], mine: empty }), errors: refused });
-  assert.deepEqual([some.all_clear, some.incomplete, some.next.title], [false, true, 'Pull 1']);
+  assert.deepEqual([some.all_clear, some.incomplete, some.groups[0].items[0].title], [false, true, 'Pull 1']);
   // The failure is carried whatever the layout.
-  for (const layout of ['both', 'list', 'counts']) assert.deepEqual([run({ ...clear, errors: refused }, { options: { layout } }).all_clear, run({ ...clear, errors: refused }, { options: { layout } }).incomplete], [false, true], layout);
+  for (const layout of ['list', 'counts']) assert.deepEqual([run({ ...clear, errors: refused }, { options: { layout } }).all_clear, run({ ...clear, errors: refused }, { options: { layout } }).incomplete], [false, true], layout);
   // Entries that are not errors do not count, and an error without a message still does.
   assert.deepEqual([run({ ...clear, errors: [] }).all_clear, run({ ...clear, errors: [] }).incomplete], [true, false]);
   assert.deepEqual([run({ ...clear, errors: [null, 'x'] }).all_clear, run({ ...clear, errors: [null, 'x'] }).incomplete], [true, false]);
@@ -1280,15 +679,13 @@ test('sections are drawn in the order asked for, by key, usual name or own title
   assert.deepEqual(list(sections, { section_order: 'reviews, issues' }).groups.map(group => group.heading).slice(0, 3), ['Review requests', 'Open issues', 'Assigned to you']);
 });
 
-test('the order sections are drawn in does not change where an item is listed or what leads', () => {
+test('the order sections are drawn in does not change where an item is listed', () => {
   const both = issue(3);
   const sections = { assigned: [both], issues: [both, issue(5, { hours: 2 })] };
-  const usual = run(inbox(sections));
   const moved = run(inbox(sections), { options: { section_order: 'issues, assigned' } });
   assert.deepEqual(moved.counts.map(entry => entry.key), ['issues', 'assigned']);
-  // The issue found by both stays under Assigned, which is where what matters most puts it.
+  // The issue found by both stays under Assigned, which is where the usual order puts it.
   assert.deepEqual(list(sections, { section_order: 'issues, assigned' }).groups.map(group => [group.heading, group.items.map(item => item.title)]), [['Open issues', ['Issue 5']], ['Assigned to you', ['Issue 3']]]);
-  assert.deepEqual(moved.next, usual.next);
 });
 
 test('a built-in section takes the title it is given and keeps its short tag', () => {
@@ -1297,14 +694,6 @@ test('a built-in section takes the title it is given and keeps its short tag', (
   assert.deepEqual(result.counts.map(entry => [entry.key, entry.label, entry.title]), [['assigned', 'Assigned', 'Assigned to you'], ['reviews', 'To review', 'To review'], ['custom_4', 'Blockers', 'Blockers']]);
   const grouped = list(sections, { reviews_title: 'To review' });
   assert.deepEqual(grouped.groups.map(group => group.heading), ['Assigned to you', 'To review', 'Custom search 4']);
-});
-
-test('a lead says whether something is broken, which is all that turns it red', () => {
-  const broken = node => run(inbox({ mine: [pull(1, { node })] })).next.broken;
-  assert.equal(broken({ reviewDecision: 'CHANGES_REQUESTED' }), true);
-  assert.equal(broken({ mergeable: 'CONFLICTING' }), true);
-  assert.equal(broken({ reviewDecision: 'APPROVED' }), false);
-  assert.equal(run(inbox({ assigned: [issue(1)] })).next.broken, false);
 });
 
 test('a custom section named in the section order keeps the items a built-in one also found', () => {

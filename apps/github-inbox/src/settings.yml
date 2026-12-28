@@ -196,8 +196,8 @@ custom_fields:
   placeholder: my-org/website, my-org/api
 - keyname: priority
   field_type: select
-  name: What matters most
-  description: Decides the order of these three sections and which item leads the screen; the most recently updated comes first unless you change the Order setting. Your own pull requests only lead when they need you (changes requested, failing checks, conflicts or an approval).
+  name: What comes first
+  description: The order of these three sections, which are drawn above the others. Within each section the most recently updated item comes first unless you change the Order setting.
   options:
   - Assigned to you, then your pull requests, then review requests: assigned
   - Review requests, then your pull requests, then assigned to you: reviews
@@ -207,7 +207,7 @@ custom_fields:
   field_type: string
   name: Section order
   optional: true
-  description: 'The order the sections are drawn in, separated by commas. Use reviews, mine, assigned, mentions, issues, incoming, custom 1 to custom 4, or the titles you gave them (a title with a comma in it cannot be used here). Sections you leave out follow in their usual order. An item found by several sections is listed once, under the one that matters most; a custom section named here takes its items first. This does not change which item leads the screen. Leave empty to follow "What matters most".'
+  description: 'The order the sections are drawn in, separated by commas. Use reviews, mine, assigned, mentions, issues, incoming, custom 1 to custom 4, or the titles you gave them (a title with a comma in it cannot be used here). Sections you leave out follow in their usual order. An item found by several sections is listed once, under the first of them in their usual order; a custom section named here takes its items first. Leave empty to follow "What comes first".'
   placeholder: assigned, incoming, mine, reviews
 - keyname: reviews
   field_type: select
@@ -295,7 +295,7 @@ custom_fields:
 - keyname: issues
   field_type: select
   name: Open issues
-  description: Every open issue in the projects you watch. One that somebody else opened counts as news and can lead the screen.
+  description: Every open issue in the projects you watch.
   options:
   - 'On': 'on'
   - 'Off': 'off'
@@ -398,12 +398,11 @@ custom_fields:
 - keyname: layout
   field_type: select
   name: Layout
-  description: The lead is the one item that most needs you, drawn large above the list. Counts show one number per section instead.
+  description: The list shows your sections in order, each with its latest items. Counts show one number per section instead.
   options:
-  - Lead and list: both
-  - List only: list
+  - List: list
   - Counts only: counts
-  default: both
+  default: list
 - keyname: group_by
   field_type: select
   name: Group the list by
@@ -457,7 +456,7 @@ custom_fields:
 - keyname: about
   field_type: author_bio
   name: About GitHub Inbox
-  description: 'An independent TRMNL recipe that shows what is waiting for you on GitHub. Sign in with GitHub and it reads your pull requests and issues, read-only, straight from GitHub to TRMNL. Nothing is sent anywhere else. <b>Private repositories</b> need one more step: install the GitHub Inbox app on your account or organisation, or, for private repositories somebody else owns, add a personal access token in the settings. Not affiliated with or endorsed by GitHub.<br><br>GitHub Inbox answers one question from across the room: is anything waiting for me? Say what matters most to you and pick the sections you care about: pull requests waiting for your review, your own pull requests with their review and check status, issues and pull requests assigned to you, pull requests other people open in your repositories, mentions, open issues, and up to four sections driven by any GitHub search you write. Rename and reorder the sections, and limit everything, or one section at a time, to the repositories and organisations you choose, or leave it open to all of GitHub.<br><br>Show a count per section, a list, or both. Group the list by section or repository, choose what appears under each title, set the order, hide drafts, filter out bots, and mark recent activity. Full-screen and all three mashup layouts are included, in light or dark. Colour screens such as TRMNL Frame use colour sparingly: a highlight on the next thing to do, red when something is broken and green when a pull request is approved.'
+  description: 'An independent TRMNL recipe that shows what is waiting for you on GitHub. Sign in with GitHub and it reads your pull requests and issues, read-only, straight from GitHub to TRMNL. Nothing is sent anywhere else. <b>Private repositories</b> need one more step: install the GitHub Inbox app on your account or organisation, or, for private repositories somebody else owns, add a personal access token in the settings. Not affiliated with or endorsed by GitHub.<br><br>GitHub Inbox answers one question from across the room: is anything waiting for me? Pick the sections you care about, in the order you want them, and each shows its most recently updated items first: pull requests waiting for your review, your own pull requests with their review and check status, issues and pull requests assigned to you, pull requests other people open in your repositories, mentions, open issues, and up to four sections driven by any GitHub search you write. Rename and reorder the sections, and limit everything, or one section at a time, to the repositories and organisations you choose, or leave it open to all of GitHub.<br><br>Show the list, or one large count per section. Group the list by section or repository, choose what appears under each title, set the order, hide drafts, filter out bots, and mark recent activity. Full-screen and all three mashup layouts are included, in light or dark. Colour screens such as TRMNL Frame use colour sparingly: one highlight for the section headings, red when something is broken and green when a pull request is approved.'
   category: programming,productivity
   github_url: https://github.com/barrymichaeldoyle/trmnl-plugins
   learn_more_url: https://github.com/barrymichaeldoyle/trmnl-plugins/tree/main/apps/github-inbox
