@@ -9,9 +9,12 @@
 | 1. Workspace, request, transform, views, fixtures, tests | Done |
 | 2. Register the GitHub App (steps below) | Done 26 December 2026: github.com/apps/trmnl-github-inbox, public, read-only, webhook off, expiring tokens on |
 | 2b. Private plugin on TRMNL, client ID and secret entered, app installed, GitHub connected, first refresh | Plugin 586571 created 25 December 2026 with `pnpm --filter @trmnl/github-inbox upload`; done 26 December 2026: credentials saved, app installed on the author's personal account, GitHub connected, first live refresh correct |
-| 3. Confirm the TRMNL-side assumptions below, adjust | Not started |
+| 3. Confirm the TRMNL-side assumptions below | Done 28 December 2026, except revoking a real sign-in (a rejected token was tested) and item 10 |
 | 4. Record review baselines once the layouts are approved | Not started |
-| 5. Icon, listing copy, publish as a recipe | Not started; ask before publishing |
+| 5. Icon, listing copy, privacy policy | Done 28 December 2026: `assets/`, `docs/listing.md` and `PRIVACY.md` in the app |
+| 6. Make 586571 safe to show publicly | Not done: it still holds the author's token. Move the token to 592485 ("My GitHub Inbox", the author's own copy, created 28 December 2026), swap the playlist, then clear the token and set Extra filters to `is:public` on 586571 |
+| 7. Check sign-in without a token on 586571, and look at the preview image | After step 6 |
+| 8. Merge, turn on "Share OAuth credentials with recipe installers", ask trmy, submit | Ask the author first. The About links need the app folder on `main` |
 
 ## Why another GitHub recipe
 
@@ -23,7 +26,7 @@ Existing recipes each cover one slice: pull requests for chosen repositories, re
 - **One GraphQL request.** Up to seven aliased searches in one `POST`, one rate-limit point, and pull request status (review decision, checks, conflicts) arrives with the list. REST would need a call per pull request.
 - **Sign in with a GitHub App; a token is optional.** Signing in is one button, where a fine-grained token means choosing repositories, four permissions and an expiry, and doing it again when it expires. A GitHub App is used rather than an OAuth App because an OAuth App can only ask for the `repo` scope, which is read and write on every private repository; a GitHub App asks for read-only access and sees only the accounts it is installed on. The price is one extra step: the installer installs the app on their account or organisation. The token field remains for people whose organisation will not install the app, and takes precedence when filled in.
 - **The query is built in Liquid.** The transform runs after the poll, so the request body has to be assembled from the settings in `polling_body`.
-- **Two custom sections.** Any GitHub search with a title covers what the built-in sections do not: good first issues, dependency updates, a team's label.
+- **Custom sections** (two at first, four since 27 December 2026). Any GitHub search with a title covers what the built-in sections do not: good first issues, dependency updates, a team's label.
 - **No item leads; sections do** (28 December 2026). Until then the top third of the screen printed the single most pressing item large, chosen by a ranking of who was waiting on whom. In use it claimed an importance the item rarely had and took the space of five or six rows. Now every view, small ones included, draws the sections in the chosen order with the most recently updated items first. The ranking, the lead's wording and the separate queue of the small views went with it. An install saved with the old "Lead and list" layout gets the list.
 - **Assigned work comes first, latest on top.** The point is to follow assigned work and one's own projects, with reviews third, so "What comes first" orders the three personal sections (assigned first by default), each section lists the most recently updated first, recent activity is marked for a day by default, and a section lists other people's pull requests in your repositories (27 December 2026).
 - **Projects are watched separately from personal work.** "Repositories" narrows everything, which made it impossible to follow a few projects and still see assigned work everywhere. "Projects to watch" scopes only open issues and incoming pull requests; both are on by default (27 December 2026).
@@ -58,17 +61,17 @@ Then generate a client secret, and enter the client ID and secret in the plugin'
 
 ## To confirm on TRMNL
 
-None of these can be tested locally. Confirmed on 26 December 2026: 1 (sign-in completes), 3 (see below), 4 (public repositories elsewhere do appear), 7 (the body renders the same) and 11. The rest are still open.
+None of these can be tested locally. Confirmed on 26 December 2026: 1 (sign-in completes), 3 (see below), 4 (public repositories elsewhere do appear), 7 (the body renders the same) and 11. Confirmed on 28 December 2026: 5, 6, 8 and 9. Item 10 is still open.
 
 1. **Sign-in completes.** GitHub's token endpoint may answer form-encoded rather than JSON unless asked otherwise; Google's worked for AdMob Earnings, GitHub's is untried.
 2. **The connection survives 8 hours.** Confirmed 27 December 2026. GitHub replaces the refresh token every time it is used, so TRMNL has to store the new one. If the screen asks to reconnect a day later, this is why.
 3. **Searches without a type work with a sign-in.** GitHub's REST search rejects GitHub App user tokens unless the search says `is:issue` or `is:pull-request`. "Assigned to you" set to both, and Mentions, send neither. **Confirmed: GraphQL returns nothing, without an error, for such a search.** The request body therefore sends any search that names no type twice, as `<key>` with `is:issue` and `<key>_prs` with `is:pr`, and the transform joins the halves and sorts them again.
 4. **Public repositories elsewhere.** Whether a review request on a public repository where the app is not installed appears. GitHub's documentation does not say.
-5. `oauth_access_token` is blank before GitHub is connected, so the empty polling URL holds.
-6. A `password` field's value is available to Liquid in `polling_headers` and `polling_url`.
+5. `oauth_access_token` is blank before GitHub is connected, so the empty polling URL holds. **Confirmed** on a new plugin with nothing connected: it drew "Connect GitHub". The GitHub App was not set up on that copy, so an installer who has the connect button but has not used it is still to be seen.
+6. A `password` field's value is available to Liquid in `polling_headers` and `polling_url`. **Confirmed.**
 7. `for` loops, `continue` and `url_decode` in `polling_body` render the same as in the local preview. Compare the request TRMNL sends with `scripts/fetch-inbox.js`.
-8. An empty polling URL (not connected, no token) is skipped rather than logged as an error; AdMob Earnings relies on the same behaviour.
-9. A non-2xx answer (401, 403) reaches the transform, so the "Reconnect GitHub" screen appears. If TRMNL keeps the previous data instead, the screen simply goes stale.
+8. An empty polling URL (not connected, no token) is skipped rather than logged as an error; AdMob Earnings relies on the same behaviour. **Confirmed**: no error was logged.
+9. A non-2xx answer (401, 403) reaches the transform, so the "Reconnect GitHub" screen appears. If TRMNL keeps the previous data instead, the screen simply goes stale. **Confirmed for 401** with a made-up token: "Reconnect GitHub" was drawn, and TRMNL marked the plugin degraded on its settings page and says refreshes stop if it goes on.
 10. The value of a multi-select field (`details`): the transform accepts an array or a comma-separated string.
 11. GitHub requires a `User-Agent`; the request sets one explicitly in case TRMNL's is refused.
 
@@ -83,6 +86,6 @@ None of these can be tested locally. Confirmed on 26 December 2026: 1 (sign-in c
 - A classic token's `repo` scope also grants write access, and GitHub offers no read-only equivalent that reaches repositories you only collaborate on. The field description says so.
 - Colour has been checked only in the framework's simulated ink tones, not on a physical colour panel.
 
-## Still to write
+## Uploading a second copy
 
-Listing copy, a 512px icon (not GitHub's mark: GitHub's logo policy does not allow it in another product's icon) and a privacy statement, before any submission.
+`src/settings.yml` carries `id: 586571`, so an upload without `TRMNL_PLUGIN_ID` aims at that plugin instead of creating one. To create a copy, stage the files elsewhere without the `id` line. Uploading to 592485 resets its name to "GitHub Inbox"; rename it afterwards.

@@ -6,7 +6,7 @@ A TRMNL recipe that answers one question from across the room: is anything waiti
 
 Installers sign in with GitHub through a read-only GitHub App; a personal access token is an optional alternative. There is no hosted service. TRMNL sends one GraphQL request to GitHub, and a transform turns the answer into sections of rows and counts.
 
-**Status:** built and tested offline, and the request has been run against a real account with a token. The GitHub App (github.com/apps/trmnl-github-inbox) is registered and the recipe is private plugin 586571 on TRMNL; sign-in is connected and the first live refresh was correct. See [docs/github-inbox.md](../../docs/github-inbox.md) for status, decisions and what still needs checking on TRMNL.
+**Status:** working on TRMNL as a private plugin; not published yet. See [docs/github-inbox.md](../../docs/github-inbox.md) for status and decisions. The [privacy policy](PRIVACY.md) says what is read from GitHub and where it goes.
 
 ## Settings
 
