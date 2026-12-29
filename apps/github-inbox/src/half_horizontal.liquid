@@ -56,5 +56,5 @@
 <div class="title_bar{{ appearance_class }}" data-appearance="{{ appearance }}">
   <img class="image" src="{{ icon_uri }}" alt="">
   <span class="title" data-footer-name="true">{{ plugin_name }}</span>
-  {% if bar_detail != blank %}<span class="instance">{{ bar_detail }}</span>{% endif %}
+  {% if bar_detail != blank %}<span class="instance" data-short="{{ bar_short }}">{{ bar_detail }}</span>{% endif %}
 </div>

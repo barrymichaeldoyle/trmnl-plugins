@@ -21,8 +21,13 @@ import { chromium } from '../../../packages/plugin-tools/node_modules/playwright
 const root = fileURLToPath(new URL('..', import.meta.url));
 const plugin = await loadPlugin(root);
 // Open every allowance so the page, not the transform, decides what fits.
-const open = plugin.transform.replace(/const CAPACITY = \{[\s\S]*?\n\};/, 'const CAPACITY = new Proxy({}, { get: () => [[40, 40, 40, 40], [40, 40, 40, 40]] });').replace(/const GROUP_LIMIT = \d+;/, 'const GROUP_LIMIT = 40;').replace(/const EMIT_LIMIT = \d+;/, 'const EMIT_LIMIT = 40;');
-if (open === plugin.transform) throw new Error('CAPACITY was not found in src/transform.js.');
+const swap = (text, pattern, replacement) => {
+  if (!pattern.test(text)) throw new Error(`${pattern} was not found in src/transform.js.`);
+  return text.replace(pattern, replacement);
+};
+let open = swap(plugin.transform, /const CAPACITY = \{[\s\S]*?\n\};/, 'const CAPACITY = new Proxy({}, { get: () => [[40, 40, 40, 40], [40, 40, 40, 40]] });');
+open = swap(open, /const GROUP_LIMIT = \d+;/, 'const GROUP_LIMIT = 40;');
+open = swap(open, /const EMIT_LIMIT = \d+;/, 'const EMIT_LIMIT = 40;');
 const wide = { ...plugin, transform: open };
 // Forty rows from the busy fixture's sections.
 const LONG = 'Return a conflict when a booking overlaps an existing hold'.padEnd(60, '.');
@@ -73,9 +78,12 @@ async function measure(screen, response, fields) {
   await page.waitForFunction(() => window.TRMNL_PLUGINS_READY === true, null, { timeout: 15000 });
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const result = await page.evaluate(() => {
-    const bounds = document.querySelector('.layout').getBoundingClientRect();
+    const layout = document.querySelector('.layout');
+    const bounds = layout.getBoundingClientRect();
+    // Rows may use the content box only: the padding under it is not room.
+    const bottom = bounds.bottom - parseFloat(getComputedStyle(layout).paddingBottom) * (bounds.height / layout.offsetHeight || 1);
     const rows = [...document.querySelectorAll('[data-row]')].map(row => row.getBoundingClientRect()).filter(box => box.height > 0);
-    const inside = rows.filter(box => box.top >= bounds.top - 1 && box.bottom <= bounds.bottom + 1 && box.left >= bounds.left - 1 && box.right <= bounds.right + 1);
+    const inside = rows.filter(box => box.top >= bounds.top - 1 && box.bottom <= bottom + 1 && box.left >= bounds.left - 1 && box.right <= bounds.right + 1);
     // Paired rows share a line, so lines are counted by where rows start. The
     // figure is fractional: the height left under the first row, in lines.
     const tops = [...new Set(rows.map(box => Math.round(box.top)))].sort((x, y) => x - y);
@@ -85,7 +93,7 @@ async function measure(screen, response, fields) {
     const pitch = headers.length > 1 ? null : tops[1] - tops[0];
     if (pitch === null) return { fits: whole, shown: tops.length, block: headers[1].top - headers[0].top };
     const gap = pitch - rows[0].height;
-    return { fits: Math.floor(((bounds.bottom - tops[0] + gap) / pitch) * 10) / 10, shown: tops.length, pitch };
+    return { fits: Math.floor(((bottom - tops[0] + gap) / pitch) * 10) / 10, shown: tops.length, pitch };
   });
   await context.close();
   return result;

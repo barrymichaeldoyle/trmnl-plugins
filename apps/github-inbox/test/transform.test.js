@@ -151,6 +151,9 @@ test('hidden drafts leave mixed sections and their counts', () => {
   const result = list({ assigned: { issueCount: 9, nodes: [pull(1, { node: { isDraft: true } }), issue(2), pull(3)] } }, { drafts: 'hide' });
   assert.deepEqual(titles(result), [['Issue 2', 'Pull 3']]);
   assert.equal(result.counts[0].count, 8);
+  // Drafts past the fetched page cannot be taken off, so the figure says it is approximate; a whole page is exact.
+  assert.equal(result.counts[0].count_label, '~8');
+  assert.equal(list({ custom_1: [pull(1, { node: { isDraft: true } }), pull(3)] }, { drafts: true, custom_1_query: 'is:pr' }).counts[0].count_label, '1');
 });
 
 test('details choose the repository column, the second line and the age, and "none" leaves the title alone', () => {
@@ -443,7 +446,7 @@ test('count figures abbreviate and take the largest size their column allows', a
   // Two rows on TRMNL OG landscape leave each figure 150 px under its caption, which holds 128 px type but not 170.
   assert.equal(few.tiles.full.value, 'value--xxxlarge portrait:value--mega lg:value--mega lg:portrait:value--mega');
   assert.equal(few.tiles.half_horizontal.grid, 'grid--cols-5 portrait:grid--cols-4');
-  assert.equal(few.tiles.quadrant.grid, 'grid--cols-4 portrait:grid--cols-2');
+  assert.equal(few.tiles.quadrant.grid, 'grid--cols-4 portrait:grid--cols-2 lg:landscape:grid--cols-3');
   const busy = run(await fixture('busy'), { options: { layout: 'counts' } });
   assert.equal(busy.tiles.full.grid, 'grid--cols-4 portrait:grid--cols-2');
   assert.equal(busy.tiles.full.value, 'value--xlarge portrait:value--xlarge lg:value--xxlarge lg:portrait:value--xxxlarge');
@@ -478,7 +481,7 @@ test('a section that reports a figure but returns nothing to list falls back to 
     const layout = 'list';
     const result = run(inbox(drafts), { options: { drafts: 'hide', layout } });
     assert.deepEqual([result.status, result.show_list, result.all_clear, result.total], ['ok', false, false, 24], layout);
-    assert.deepEqual([result.groups, result.counts.map(entry => entry.count_label)], [[], ['24']], layout);
+    assert.deepEqual([result.groups, result.counts.map(entry => entry.count_label)], [[], ['~24']], layout);
     assert.equal(result.layout, layout);
   }
   assert.equal(run(inbox({ reviews: { issueCount: 3, nodes: [null, {}] } })).show_list, false);

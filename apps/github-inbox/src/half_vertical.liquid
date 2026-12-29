@@ -17,9 +17,9 @@
   {% elsif show_list == false %}
     <div class="grid {{ tiles.half_vertical.grid }} gap w--full" data-figures="true">
       {% for entry in counts %}
-        <div class="flex flex--col flex--left" data-count="{{ entry.key }}">
+        <div class="flex flex--col flex--left flex--top" data-count="{{ entry.key }}">
           <span class="value {{ tiles.half_vertical.value }} value--tnums" data-figure="true">{{ entry.count_label }}</span>
-          <span class="title title--small lg:title--large w--full" data-clamp="1">{{ entry.title | escape }}</span>
+          <span class="title title--small lg:title--large w--full" data-clamp="2">{{ entry.title | escape }}</span>
         </div>
       {% endfor %}
     </div>
@@ -52,6 +52,7 @@
 </div>
 <div class="title_bar{{ appearance_class }}" data-appearance="{{ appearance }}">
   <img class="image" src="{{ icon_uri }}" alt="">
-  <span class="title" data-footer-name="true">{{ plugin_name }}</span>
-  {% if bar_detail != blank %}<span class="instance portrait:hidden">{{ bar_detail }}</span>{% endif %}
+  <span class="title{% if status == 'ok' and incomplete %} portrait:hidden{% endif %}" data-footer-name="true">{{ plugin_name }}</span>
+  {% if bar_detail != blank %}<span class="instance portrait:hidden" data-short="{{ bar_short }}">{{ bar_detail }}</span>{% endif %}
+  {% if status == 'ok' and incomplete %}<span class="title hidden portrait:flex" data-short-warning="true">Sections missing</span>{% endif %}
 </div>

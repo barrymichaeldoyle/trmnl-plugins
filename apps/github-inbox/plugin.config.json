@@ -5,6 +5,8 @@
     "busy": { "file": "fixtures/busy.json", "time": "2026-12-18T14:00:00Z" },
     "quiet": { "file": "fixtures/quiet.json", "time": "2026-12-18T14:00:00Z" },
     "clear": { "file": "fixtures/clear.json", "time": "2026-12-18T14:00:00Z" },
+    "long-login": { "file": "fixtures/long-login.json", "time": "2026-12-18T14:00:00Z" },
+    "partial": { "file": "fixtures/partial.json", "time": "2026-12-18T14:00:00Z" },
     "no-sections": { "file": "fixtures/no-sections.json", "time": "2026-12-18T14:00:00Z" },
     "no-token": { "file": "fixtures/no-token.json", "time": "2026-12-18T14:00:00Z" },
     "auth": { "file": "fixtures/error-auth.json", "time": "2026-12-18T14:00:00Z" },
@@ -22,7 +24,7 @@
     "min_font_size": { "quadrant": 12, "half_vertical": 12, "default": 16 },
     "cases": [
       { "id": "inbox", "name": "Working day", "fixture": "inbox", "suites": ["responsive", "curated"], "expect": ["ASSIGNED TO YOU", "Bookings made"], "expect_by_view": {} },
-      { "id": "busy", "name": "Every section, long lists", "fixture": "busy", "fields": { "mentions": "on", "issues": "on", "custom_1_title": "Good first issues", "custom_2_title": "Dependency updates" }, "suites": ["responsive", "curated"], "expect": [], "expect_by_view": {} },
+      { "id": "busy", "name": "Every section, long lists", "fixture": "busy", "fields": { "mentions": true, "issues": true, "custom_1_title": "Good first issues", "custom_2_title": "Dependency updates" }, "suites": ["responsive", "curated"], "expect": [], "expect_by_view": {} },
       { "id": "busy-list", "name": "By repository · every detail", "fixture": "busy", "fields": { "group_by": "repository", "details": "status,repo,owner,number,author,age,comments,labels", "highlight": "24" }, "suites": ["responsive", "curated"], "expect": [], "expect_by_view": {} },
       { "id": "titles", "name": "Titles only · no grouping", "fixture": "busy", "fields": { "group_by": "none", "details": "none" }, "suites": ["responsive", "curated"], "expect": [], "expect_by_view": {} },
       { "id": "list", "name": "One list, no grouping", "fixture": "inbox", "fields": { "group_by": "none", "highlight": "4" }, "suites": ["responsive", "curated"], "expect": ["Bookings made"], "expect_by_view": {} },
@@ -31,12 +33,14 @@
       { "id": "counts-busy", "name": "Counts only · seven sections", "fixture": "busy", "fields": { "layout": "counts", "custom_1_title": "Good first issues", "custom_2_title": "Dependency updates" }, "suites": ["curated"], "expect": [], "expect_by_view": {} },
       { "id": "quiet-dark", "name": "One item · dark", "fixture": "quiet", "fields": { "appearance": "dark" }, "suites": ["responsive", "curated"], "expect": ["Cache tile"], "expect_by_view": {} },
       { "id": "clear", "name": "Nothing waiting", "fixture": "clear", "suites": ["curated"], "expect": ["Nothing is waiting for you on GitHub."], "expect_by_view": {} },
+      { "id": "long-login", "name": "Long account name", "fixture": "long-login", "suites": ["curated"], "expect": ["Bookings made"], "expect_by_view": {} },
+      { "id": "partial", "name": "One section refused, the rest empty", "fixture": "partial", "suites": ["curated"], "expect": [], "expect_by_view": {} },
       { "id": "auth", "name": "Sign-in rejected", "fixture": "auth", "suites": ["curated"], "expect": ["connect GitHub again, or replace the token."], "expect_by_view": {} },
       { "id": "setup", "name": "Not connected yet", "fixture": "no-token", "suites": ["curated"], "expect": ["connect your GitHub account."], "expect_by_view": {} },
       { "id": "renamed", "name": "Long section titles · own work first", "fixture": "busy", "fields": { "assigned_title": "Everything the platform team wants from me", "mine_title": "Pull requests I still have to finish off", "reviews_title": "Reviews other people are waiting on now", "issues_title": "Internationalisation backlog and triage", "incoming_title": "Contributions from the wider community", "custom_1_title": "Release blockers for the next big version", "priority": "mine" }, "suites": ["curated"], "expect": ["PULL REQUESTS I STILL"], "expect_by_view": {} },
       { "id": "renamed-counts", "name": "Counts only · long section titles", "fixture": "busy", "fields": { "assigned_title": "Everything the platform team wants from me", "mine_title": "Pull requests I still have to finish off", "reviews_title": "Reviews other people are waiting on now", "issues_title": "Internationalisation backlog and triage", "incoming_title": "Contributions from the wider community", "custom_1_title": "Release blockers for the next big version", "layout": "counts" }, "suites": ["curated"], "expect": [], "expect_by_view": {} },
       { "id": "changes", "name": "Changes wanted · by repository", "fixture": "inbox", "fields": { "priority": "mine", "group_by": "repository" }, "suites": ["curated"], "expect": ["HARBOR-API"], "expect_by_view": {} },
-      { "id": "busy-dark", "name": "Every section · dark", "fixture": "busy", "fields": { "appearance": "dark", "mentions": "on" }, "suites": ["curated"], "expect": [], "expect_by_view": {} }
+      { "id": "busy-dark", "name": "Every section · dark", "fixture": "busy", "fields": { "appearance": "dark", "mentions": true }, "suites": ["curated"], "expect": [], "expect_by_view": {} }
     ]
   }
 }

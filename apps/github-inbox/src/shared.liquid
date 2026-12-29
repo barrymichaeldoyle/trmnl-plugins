@@ -35,9 +35,12 @@
     {%- capture message_text -%}{% if detail != blank %}GitHub said: {{ detail | escape }}{% else %}The latest response could not be read. The next refresh will try again.{% endif %}{%- endcapture -%}
 {%- endcase -%}
 {%- assign bar_detail = '' -%}
+{%- assign bar_short = '' -%}
 {%- if status == 'ok' -%}
-  {%- comment -%}A section GitHub refused is said on the bar, so a short list is not read as a clear one.{%- endcomment -%}
-  {%- capture bar_detail -%}{% if incomplete %}Some sections failed · {% elsif login != blank %}{{ login | escape }} · {% endif %}{{ updated_at | escape }}{%- endcapture -%}
+  {%- comment -%}A section GitHub refused is said on the bar in place of the account and time, so a short list is not read as a clear one.{%- endcomment -%}
+  {%- capture bar_detail -%}{% if incomplete %}Some sections failed{% else %}{% if login != blank %}{{ login | escape }} · {% endif %}{{ updated_at | escape }}{% endif %}{%- endcapture -%}
+  {%- comment -%}What the script leaves on the bar where the account does not fit beside the name.{%- endcomment -%}
+  {%- unless incomplete -%}{%- assign bar_short = updated_at | escape -%}{%- endunless -%}
 {%- endif -%}
 
 {%- comment -%}
@@ -498,12 +501,15 @@
   // Count figures take the largest size at which every figure fits its column
   // and the grid fits the view.
   var FIGURES = ['peta', 'tera', 'giga', 'mega', 'xxxlarge', 'xxlarge', 'xlarge', 'large', 'base', 'small', 'xsmall', 'xxsmall'];
-  function fitFigures(grid, layout) {
-    if (!drawn(grid)) return;
+  function tall(layout) {
     var bounds = layout.getBoundingClientRect();
     var scale = bounds.height / layout.offsetHeight || 1;
     var padding = getComputedStyle(layout);
-    var room = bounds.height - (parseFloat(padding.paddingTop) + parseFloat(padding.paddingBottom)) * scale + 0.5;
+    return bounds.height - (parseFloat(padding.paddingTop) + parseFloat(padding.paddingBottom)) * scale + 0.5;
+  }
+  function fitFigures(grid, layout) {
+    if (!drawn(grid)) return;
+    var room = tall(layout);
     var figures = list(grid.querySelectorAll('[data-figure]'));
     withShortLines(layout, function () {
       for (var index = layout.inboxBig ? 0 : 3; index < FIGURES.length; index++) {
@@ -519,10 +525,18 @@
   // After the framework's own pass the type has settled, sometimes a fraction
   // of a pixel taller: drop any row that no longer fits.
   function settle() {
+    list(document.querySelectorAll('[data-inbox]')).forEach(fitBar);
     // The framework's pass can also widen the type a little, so lines cut here are cut again.
     list(document.querySelectorAll('[data-inbox] [data-line]')).forEach(function (element) { cut(element, 1); });
     list(document.querySelectorAll('[data-inbox] [data-lines]')).forEach(function (element) {
       if (element.textContent === element.getAttribute('data-full') && drawn(element)) cut(element, allowed(element, Boolean(element.closest('.screen--portrait'))));
+    });
+    // A section's name can take its second line only now, which pushes the figures out. A few tries at most, so this ends.
+    list(document.querySelectorAll('[data-inbox] [data-figures]')).forEach(function (grid) {
+      var layout = grid.closest('[data-inbox]');
+      if (!drawn(grid) || high(grid) <= tall(layout) || (grid.inboxTries || 0) > 3) return;
+      grid.inboxTries = (grid.inboxTries || 0) + 1;
+      fitFigures(grid, layout);
     });
     list(document.querySelectorAll('[data-fitted]')).forEach(function (board) {
       var state = board.inboxState;
@@ -566,6 +580,33 @@
     heading.classList.add('w--full');
     rule.classList.add('hidden');
   }
+  // The title bar holds the plugin's name and a detail. Where both do not fit,
+  // the account goes first and then the time; a warning stays and the name goes.
+  // Nothing is written unless it changes: the framework starts over when it is.
+  function fitBar(layout) {
+    var bar = layout.nextElementSibling;
+    var detail = bar && bar.querySelector('[data-short]'), name = bar && bar.querySelector('[data-footer-name]');
+    if (!detail || !name) return;
+    var short = detail.getAttribute('data-short');
+    function say(text) { if (detail.textContent !== text) detail.textContent = text; }
+    function hide(element, away) { if (element.classList.contains('hidden') !== away) element.classList.toggle('hidden', away); }
+    function over() {
+      var edge = bar.getBoundingClientRect().right;
+      return [detail, name].some(function (element) { return drawn(element) && (element.scrollWidth > element.clientWidth + 1 || element.getBoundingClientRect().right > edge); });
+    }
+    if (bar.inboxRoom === undefined) bar.inboxDetail = detail.textContent;
+    // A new width starts again; otherwise a later pass only takes more away.
+    if (bar.inboxRoom !== bar.clientWidth) {
+      bar.inboxRoom = bar.clientWidth;
+      say(bar.inboxDetail);
+      hide(detail, false);
+      hide(name, false);
+    }
+    if (!drawn(detail) || !over()) return;
+    if (!short) { hide(name, true); return; }
+    say(short);
+    if (over()) hide(detail, true);
+  }
   function fitViews() {
     list(document.querySelectorAll('[data-inbox]')).forEach(function (layout) {
       try {
@@ -576,6 +617,7 @@
         list(layout.querySelectorAll('[data-figures]')).forEach(function (grid) { fitFigures(grid, layout); });
         list(layout.querySelectorAll('[data-tab]')).forEach(fitTab);
         list(layout.querySelectorAll('[data-line]')).forEach(function (element) { cut(element, 1); });
+        fitBar(layout);
       } catch (error) { layout.setAttribute('data-fit-error', String(error)); }
     });
     if (window.executeTerminalize) window.executeTerminalize();
@@ -586,6 +628,8 @@
   }
   if (document.readyState === 'complete') whenReady();
   else window.addEventListener('load', whenReady, { once: true });
+  // On a busy machine a font can arrive after the view was measured, and its letters are wider or taller.
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fitViews);
   window.addEventListener('resize', fitAll);
   window.addEventListener('trmnl:terminalize:stats', settle);
 })();

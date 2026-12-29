@@ -36,9 +36,9 @@ const VIEWS = ['full', 'half_horizontal', 'half_vertical', 'quadrant'];
 // or heading markup or type sizes. A group heading costs HEADING lines.
 const CAPACITY = {
   full: [[8.7, 15.3, 11, 15], [13, 23, 17.9, 24.4]],
-  half_horizontal: [[5.9, 10.9, 8.5, 11.7], [5.9, 10.9, 8.5, 11.7]],
-  half_vertical: [[9, 15.8, 11.2, 15.2], [13.7, 24, 18.6, 25.3]],
-  quadrant: [[6.1, 11.2, 8.7, 12], [6.1, 11.2, 8.7, 12]],
+  half_horizontal: [[5.6, 10.6, 8.2, 11.5], [5.6, 10.6, 8.2, 11.5]],
+  half_vertical: [[8.8, 15.6, 11, 15.1], [13.3, 23.7, 18.3, 25]],
+  quadrant: [[5.8, 10.9, 8.4, 11.8], [5.8, 10.9, 8.4, 11.8]],
 };
 const HEADING = [0.45, 0.75];
 const MARGIN = 0.15;
@@ -137,7 +137,7 @@ function transform(input) {
       || SECTIONS.find(section => [section.key, section.title, section.short, ...(ALIASES[section.key] || [])].map(plain).includes(name));
     return match ? match.key : '';
   }).filter((key, index, list) => key && list.indexOf(key) === index);
-  const hideDrafts = options.drafts === 'hide';
+  const hideDrafts = ['true', 'hide'].includes(String(options.drafts));
   const most = grouping === 'none' ? LIST_LIMIT : GROUP_LIMIT;
   const limit = Math.min(most, Math.max(1, Math.round(Number(options.max_items)) || most));
 
@@ -156,9 +156,11 @@ function transform(input) {
     // Two halves of one search are put back in order: its own, when a custom search names one.
     if (result.joined) items.sort(comparator(ownSort(options[`${section.key}_query`]) || sort));
     let count = Math.max(Number(result.issueCount) || 0, items.length);
-    // The search already leaves drafts out of pull request sections; mixed
-    // sections lose them here, so their count drops by what was removed.
-    if (hideDrafts) { const kept = items.filter(item => !item.draft); count -= items.length - kept.length; items = kept; }
+    // The built-in searches already leave drafts out; a custom one, sent as
+    // written, loses them here, so its count drops by what was removed. Drafts
+    // past the fetched page are still in it, so that figure is only about right.
+    let rough = false;
+    if (hideDrafts) { const kept = items.filter(item => !item.draft); rough = kept.length < items.length && count > nodes.length; count -= items.length - kept.length; items = kept; }
     // More results than the page that was fetched: figures worked out from the page are a lower bound.
     if (count > nodes.length) partial = true;
     let approximate = false;
@@ -175,7 +177,7 @@ function transform(input) {
     for (const item of items) found.set(item.id, [...(found.get(item.id) || []), section.key]);
     const fresh = items.filter(item => !seen.has(item.id));
     for (const item of fresh) seen.add(item.id);
-    return { key: section.key, title: named || section.title, short: named || section.short, tag: (custom && named) || section.tag, count, count_label: `${compact(count)}${approximate ? '+' : ''}`, items: fresh };
+    return { key: section.key, title: named || section.title, short: named || section.short, tag: (custom && named) || section.tag, count, count_label: `${rough && !approximate ? '~' : ''}${compact(count)}${approximate ? '+' : ''}`, items: fresh };
   });
   // Items are shared out in the order of what matters most, then the sections are drawn in the order asked for.
   if (asked.length) {
@@ -341,12 +343,13 @@ function transform(input) {
   const ems = Math.max(...counts.map(entry => textEms(entry.count_label)));
   const n = counts.length;
   const half = Math.ceil(n / 2);
-  // Columns of the counts-only grid in landscape and portrait.
-  const tiles = { full: [n > 4 ? half : n, Math.min(n, 2)], half_horizontal: [n, Math.min(n, 4)], half_vertical: [n > 3 ? 2 : 1, n > 3 ? 2 : 1], quadrant: [Math.min(n, 4), Math.min(n, 2)] };
+  // Columns of the counts-only grid in landscape and portrait, and on a large
+  // landscape screen where fewer, larger figures fill the height better.
+  const tiles = { full: [n > 4 ? half : n, Math.min(n, 2)], half_horizontal: [n, Math.min(n, 4)], half_vertical: [n > 3 ? 2 : 1, n > 3 ? 2 : 1], quadrant: [Math.min(n, 4), Math.min(n, 2), n < 4 ? n : n === 4 ? 2 : n < 7 ? 3 : 4] };
   const figures = (cols, view) => ({
-    grid: `grid--cols-${cols[0]} portrait:grid--cols-${cols[1]}`,
+    grid: `grid--cols-${cols[0]} portrait:grid--cols-${cols[1]}${cols[2] ? ` lg:landscape:grid--cols-${cols[2]}` : ''}`,
     value: PREFIXES.map((prefix, screen) => {
-      const across = cols[screen % 2];
+      const across = (screen === 2 && cols[2]) || cols[screen % 2];
       const width = (WIDTH[view][screen] - GAP[screen] * (across - 1)) / across;
       const height = (HEIGHT[view][screen] - GAP[screen] * (Math.ceil(n / across) - 1)) / Math.ceil(n / across) - LABEL[view][screen];
       const size = VALUE_SIZES.filter(([, px]) => px * ems * 1.05 <= width && px * 1.1 <= height).pop() || VALUE_SIZES[0];

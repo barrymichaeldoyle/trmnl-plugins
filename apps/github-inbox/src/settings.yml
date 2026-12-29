@@ -102,7 +102,9 @@ polling_body: |-
   {%- assign follows = follows | append: 'end' | split: nl -%}
   {%- assign order = sort | default: 'updated-desc' | prepend: ' sort:' -%}
   {%- assign draft = '' -%}
-  {%- if drafts == 'hide' -%}{%- assign draft = ' draft:false' -%}{%- endif -%}
+  {%- comment -%}Yes and no fields arrive as a boolean or as text; an install saved before they were checkboxes still holds its old word.{%- endcomment -%}
+  {%- assign choice = drafts | append: '' -%}
+  {%- if choice == 'true' or choice == 'hide' -%}{%- assign draft = ' draft:false' -%}{%- endif -%}
   {%- assign q_reviews = '' -%}
   {%- assign q_mine = '' -%}
   {%- assign q_assigned = '' -%}
@@ -122,13 +124,13 @@ polling_body: |-
   {%- if choice == 'issues' -%}{%- assign q_assigned = 'is:issue is:open assignee:@me' | append: personal[2] | append: order -%}
   {%- elsif choice == 'prs' -%}{%- assign q_assigned = 'is:pr is:open assignee:@me' | append: draft | append: personal[2] | append: order -%}
   {%- elsif choice != 'off' -%}{%- assign q_assigned = 'is:open assignee:@me' | append: personal[2] | append: order -%}{%- endif -%}
-  {%- assign choice = mentions | default: 'off' -%}
-  {%- if choice == 'on' -%}{%- assign q_mentions = 'is:open mentions:@me' | append: personal[3] | append: order -%}{%- endif -%}
+  {%- assign choice = mentions | append: '' -%}
+  {%- if choice == 'true' or choice == 'on' -%}{%- assign q_mentions = 'is:open mentions:@me' | append: personal[3] | append: order -%}{%- endif -%}
   {%- comment -%}The two sections that follow a project: its open issues, and other people's pull requests (your own have their section).{%- endcomment -%}
-  {%- assign choice = issues | default: 'on' -%}
-  {%- if choice == 'on' -%}{%- assign q_issues = 'is:issue is:open' | append: follows[0] | append: order -%}{%- endif -%}
-  {%- assign choice = incoming | default: 'on' -%}
-  {%- if choice == 'on' -%}{%- assign q_incoming = 'is:pr is:open -author:@me' | append: draft | append: follows[1] | append: order -%}{%- endif -%}
+  {%- assign choice = issues | append: '' -%}
+  {%- if choice == '' or choice == 'true' or choice == 'on' -%}{%- assign q_issues = 'is:issue is:open' | append: follows[0] | append: order -%}{%- endif -%}
+  {%- assign choice = incoming | append: '' -%}
+  {%- if choice == '' or choice == 'true' or choice == 'on' -%}{%- assign q_incoming = 'is:pr is:open -author:@me' | append: draft | append: follows[1] | append: order -%}{%- endif -%}
   {%- comment -%}Custom searches run as written; only a missing sort order is added.{%- endcomment -%}
   {%- if q_custom_1 != '' -%}{%- unless q_custom_1 contains 'sort:' -%}{%- assign q_custom_1 = q_custom_1 | append: order -%}{%- endunless -%}{%- endif -%}
   {%- if q_custom_2 != '' -%}{%- unless q_custom_2 contains 'sort:' -%}{%- assign q_custom_2 = q_custom_2 | append: order -%}{%- endunless -%}{%- endif -%}
@@ -161,14 +163,15 @@ polling_body: |-
     {%- for alias in halves -%}
       {%- assign sent = text -%}
       {%- unless typed -%}
-        {%- if forloop.first -%}{%- assign sent = text | append: ' is:issue' -%}{%- else -%}{%- assign sent = text | append: ' is:pr' -%}{%- endif -%}
+        {%- if forloop.first -%}{%- assign sent = text | append: ' is:issue' -%}{%- else -%}{%- assign sent = text | append: ' is:pr' -%}{%- if name == 'assigned' or name == 'mentions' -%}{%- assign sent = sent | append: draft -%}{%- endif -%}{%- endif -%}
       {%- endunless -%}
       {%- assign declared = declared | append: ',$' | append: alias | append: ':String!' -%}
       {%- assign fields = fields | append: ' ' | append: alias | append: ':search(query:$' | append: alias | append: ',type:ISSUE,first:$n){...list}' -%}
       {%- assign values = values | append: ',"' | append: alias | append: '":"' | append: sent | append: '"' -%}
     {%- endfor -%}
   {%- endfor -%}
-  {"query":"query($n:Int!{{ declared }}){viewer{login} rateLimit{remaining resetAt}{{ fields }}} fragment list on SearchResultItemConnection{issueCount nodes{__typename ... on PullRequest{number title updatedAt createdAt isDraft reviewDecision mergeable repository{nameWithOwner} author{__typename login} comments{totalCount} labels(first:3){nodes{name}} commits(last:1){nodes{commit{statusCheckRollup{state}}}}} ... on Issue{number title updatedAt createdAt repository{nameWithOwner} author{__typename login} comments{totalCount} labels(first:3){nodes{name}}}}}","variables":{"n":20{{ values }}}}
+  {%- comment -%}With every section off there is nothing to search for, and GraphQL refuses a variable or fragment that is not used.{%- endcomment -%}
+  {%- if fields == '' -%}{"query":"query{viewer{login} rateLimit{remaining resetAt}}","variables":{}}{%- else -%}{"query":"query($n:Int!{{ declared }}){viewer{login} rateLimit{remaining resetAt}{{ fields }}} fragment list on SearchResultItemConnection{issueCount nodes{__typename ... on PullRequest{number title updatedAt createdAt isDraft reviewDecision mergeable repository{nameWithOwner} author{__typename login} comments{totalCount} labels(first:3){nodes{name}} commits(last:1){nodes{commit{statusCheckRollup{state}}}}} ... on Issue{number title updatedAt createdAt repository{nameWithOwner} author{__typename login} comments{totalCount} labels(first:3){nodes{name}}}}}","variables":{"n":20{{ values }}}}{%- endif -%}
 id: 586571
 oauth_enabled: 'true'
 oauth_pkce_enabled: 'no'
@@ -185,18 +188,28 @@ custom_fields:
 - keyname: repositories
   field_type: string
   name: Repositories
+  group: Repositories
   optional: true
   description: 'Limit the built-in sections to these repositories or owners, separated by commas. Use owner/repo or a GitHub link for one repository and an owner or organisation name for all of theirs; a leading minus leaves one out. Leave empty to see what is assigned to you, yours or awaiting your review anywhere on GitHub, and open issues and incoming pull requests in your own repositories. Custom searches are not limited.'
   placeholder: octocat/hello-world, my-org, -my-org/archive
 - keyname: projects
   field_type: string
   name: Projects to watch
+  group: Repositories
   optional: true
   description: 'Repositories or owners whose open issues and incoming pull requests you want to follow, written the same way. For those two sections this replaces Repositories, including anything left out there; the other sections are not affected. Leave empty to use Repositories, or your own repositories when that is empty too.'
   placeholder: my-org/website, my-org/api
+- keyname: filters
+  field_type: string
+  name: Extra filters
+  group: Repositories
+  optional: true
+  description: Search qualifiers added to every built-in section, such as leaving out bots or a label.
+  placeholder: -author:app/dependabot -label:wontfix
 - keyname: priority
   field_type: select
   name: What comes first
+  group: Sections
   description: The order of these three sections, which are drawn above the others. Within each section the most recently updated item comes first unless you change the Order setting.
   options:
   - Assigned to you, then your pull requests, then review requests: assigned
@@ -206,198 +219,195 @@ custom_fields:
 - keyname: section_order
   field_type: string
   name: Section order
+  group: Sections
   optional: true
   description: 'The order the sections are drawn in, separated by commas. Use reviews, mine, assigned, mentions, issues, incoming, custom 1 to custom 4, or the titles you gave them (a title with a comma in it cannot be used here). Sections you leave out follow in their usual order. An item found by several sections is listed once, under the first of them in their usual order; a custom section named here takes its items first. Leave empty to follow "What comes first".'
   placeholder: assigned, incoming, mine, reviews
 - keyname: reviews
   field_type: select
   name: Review requests
+  group: Sections
   description: Open pull requests waiting for your review.
   options:
   - You and your teams: all
   - Only requests to you directly: direct
   - 'Off': 'off'
   default: all
-- keyname: reviews_title
-  field_type: string
-  name: 'Review requests: title'
-  optional: true
-  description: Your own name for this section. Leave empty to keep "Review requests".
-  placeholder: To review
-- keyname: reviews_repositories
-  field_type: string
-  name: 'Review requests: where'
-  optional: true
-  description: 'Only for this section: the repositories or owners to look in, written like Repositories, in place of that list. A single * means everywhere. Leave empty to use Repositories.'
-  placeholder: my-org, octocat/hello-world
 - keyname: mine
   field_type: select
   name: Your pull requests
+  group: Sections
   description: Open pull requests you wrote. "Needing action" keeps those with changes requested, failing checks, conflicts or an approval.
   options:
   - All of them: all
   - Only those needing action: attention
   - 'Off': 'off'
   default: all
-- keyname: mine_title
-  field_type: string
-  name: 'Your pull requests: title'
-  optional: true
-  description: Your own name for this section. Leave empty to keep "Your pull requests".
-  placeholder: My work
-- keyname: mine_repositories
-  field_type: string
-  name: 'Your pull requests: where'
-  optional: true
-  description: 'Only for this section: the repositories or owners to look in, written like Repositories, in place of that list. A single * means everywhere. Leave empty to use Repositories.'
-  placeholder: my-org, octocat/hello-world
 - keyname: assigned
   field_type: select
   name: Assigned to you
+  group: Sections
   options:
   - Issues and pull requests: all
   - Issues only: issues
   - Pull requests only: prs
   - 'Off': 'off'
   default: all
+- keyname: mentions
+  field_type: boolean
+  name: Mentions
+  group: Sections
+  description: Open issues and pull requests that mention you.
+  default: false
+- keyname: issues
+  field_type: boolean
+  name: Open issues
+  group: Sections
+  description: Every open issue in the projects you watch.
+  default: true
+- keyname: incoming
+  field_type: boolean
+  name: Incoming pull requests
+  group: Sections
+  description: Open pull requests from other people in the projects you watch.
+  default: true
+- keyname: reviews_title
+  field_type: string
+  name: 'Review requests: title'
+  group: Titles and repositories for each section
+  optional: true
+  description: Your own name for this section. Leave empty to keep "Review requests".
+  placeholder: To review
+- keyname: reviews_repositories
+  field_type: string
+  name: 'Review requests: where'
+  group: Titles and repositories for each section
+  optional: true
+  description: 'Only for this section: the repositories or owners to look in, written like Repositories, in place of that list. A single * means everywhere. Leave empty to use Repositories.'
+  placeholder: my-org, octocat/hello-world
+- keyname: mine_title
+  field_type: string
+  name: 'Your pull requests: title'
+  group: Titles and repositories for each section
+  optional: true
+  description: Your own name for this section. Leave empty to keep "Your pull requests".
+  placeholder: My work
+- keyname: mine_repositories
+  field_type: string
+  name: 'Your pull requests: where'
+  group: Titles and repositories for each section
+  optional: true
+  description: 'Only for this section: the repositories or owners to look in, written like Repositories, in place of that list. A single * means everywhere. Leave empty to use Repositories.'
+  placeholder: my-org, octocat/hello-world
 - keyname: assigned_title
   field_type: string
   name: 'Assigned to you: title'
+  group: Titles and repositories for each section
   optional: true
   description: Your own name for this section. Leave empty to keep "Assigned to you".
   placeholder: To do
 - keyname: assigned_repositories
   field_type: string
   name: 'Assigned to you: where'
+  group: Titles and repositories for each section
   optional: true
   description: 'Only for this section: the repositories or owners to look in, written like Repositories, in place of that list. A single * means everywhere. Leave empty to use Repositories.'
   placeholder: my-org, octocat/hello-world
-- keyname: mentions
-  field_type: select
-  name: Mentions
-  description: Open issues and pull requests that mention you.
-  options:
-  - 'Off': 'off'
-  - 'On': 'on'
-  default: 'off'
 - keyname: mentions_title
   field_type: string
   name: 'Mentions: title'
+  group: Titles and repositories for each section
   optional: true
   description: Your own name for this section. Leave empty to keep "Mentions".
   placeholder: Pings
 - keyname: mentions_repositories
   field_type: string
   name: 'Mentions: where'
+  group: Titles and repositories for each section
   optional: true
   description: 'Only for this section: the repositories or owners to look in, written like Repositories, in place of that list. A single * means everywhere. Leave empty to use Repositories.'
   placeholder: my-org, octocat/hello-world
-- keyname: issues
-  field_type: select
-  name: Open issues
-  description: Every open issue in the projects you watch.
-  options:
-  - 'On': 'on'
-  - 'Off': 'off'
-  default: 'on'
 - keyname: issues_title
   field_type: string
   name: 'Open issues: title'
+  group: Titles and repositories for each section
   optional: true
   description: Your own name for this section. Leave empty to keep "Open issues".
   placeholder: Backlog
 - keyname: issues_repositories
   field_type: string
   name: 'Open issues: where'
+  group: Titles and repositories for each section
   optional: true
   description: 'Only for this section: the repositories or owners to follow, written like Repositories. Leave empty to use Projects to watch, then Repositories, then your own. A * is not supported here.'
   placeholder: my-org, octocat/hello-world
-- keyname: incoming
-  field_type: select
-  name: Incoming pull requests
-  description: Open pull requests from other people in the projects you watch.
-  options:
-  - 'On': 'on'
-  - 'Off': 'off'
-  default: 'on'
 - keyname: incoming_title
   field_type: string
   name: 'Incoming pull requests: title'
+  group: Titles and repositories for each section
   optional: true
   description: Your own name for this section. Leave empty to keep "Incoming pull requests".
   placeholder: From contributors
 - keyname: incoming_repositories
   field_type: string
   name: 'Incoming pull requests: where'
+  group: Titles and repositories for each section
   optional: true
   description: 'Only for this section: the repositories or owners to follow, written like Repositories. Leave empty to use Projects to watch, then Repositories, then your own. A * is not supported here.'
   placeholder: my-org, octocat/hello-world
 - keyname: custom_1_title
   field_type: string
   name: Custom section title
+  group: Custom sections
   optional: true
   placeholder: Good first issues
 - keyname: custom_1_query
   field_type: string
   name: Custom section search
+  group: Custom sections
   optional: true
-  description: Any <a href="https://docs.github.com/en/search-github/searching-on-github/searching-issues-and-pull-requests">GitHub issue and pull request search</a>, run as you write it (the order above is added if you give none). @me stands for you. Leave empty for no custom section.
+  description: Any <a href="https://docs.github.com/en/search-github/searching-on-github/searching-issues-and-pull-requests">GitHub issue and pull request search</a>, run as you write it (the Order setting is added if you give none). @me stands for you. Leave empty for no custom section.
   placeholder: is:issue is:open label:"good first issue" repo:octocat/hello-world
 - keyname: custom_2_title
   field_type: string
   name: Second custom section title
+  group: Custom sections
   optional: true
   placeholder: Dependency updates
 - keyname: custom_2_query
   field_type: string
   name: Second custom section search
+  group: Custom sections
   optional: true
   placeholder: is:pr is:open author:app/dependabot user:@me
 - keyname: custom_3_title
   field_type: string
   name: Third custom section title
+  group: Custom sections
   optional: true
   placeholder: Release blockers
 - keyname: custom_3_query
   field_type: string
   name: Third custom section search
+  group: Custom sections
   optional: true
   placeholder: is:open label:release-blocker org:my-org
 - keyname: custom_4_title
   field_type: string
   name: Fourth custom section title
+  group: Custom sections
   optional: true
   placeholder: Waiting on me
 - keyname: custom_4_query
   field_type: string
   name: Fourth custom section search
+  group: Custom sections
   optional: true
   placeholder: is:pr is:open reviewed-by:@me -author:@me
-- keyname: filters
-  field_type: string
-  name: Extra filters
-  optional: true
-  description: Search qualifiers added to every built-in section, such as leaving out bots or a label.
-  placeholder: -author:app/dependabot -label:wontfix
-- keyname: drafts
-  field_type: select
-  name: Draft pull requests
-  options:
-  - Show: show
-  - Hide: hide
-  default: show
-- keyname: sort
-  field_type: select
-  name: Order
-  options:
-  - Recently updated first: updated-desc
-  - Newest first: created-desc
-  - Oldest first: created-asc
-  - Most discussed first: comments-desc
-  default: updated-desc
 - keyname: layout
   field_type: select
   name: Layout
+  group: Display
   description: The list shows your sections in order, each with its latest items. Counts show one number per section instead.
   options:
   - List: list
@@ -406,6 +416,7 @@ custom_fields:
 - keyname: group_by
   field_type: select
   name: Group the list by
+  group: Display
   options:
   - Section: section
   - Repository: repository
@@ -416,6 +427,7 @@ custom_fields:
   multiple: true
   optional: true
   name: Details on each row
+  group: Display
   description: Leave empty for status, repository and age. Author, comment count and labels add a second line, which fits fewer rows. Choose "Titles only" for the title alone.
   options:
   - Status (changes requested, checks failing, approved, draft): status
@@ -430,14 +442,32 @@ custom_fields:
 - keyname: max_items
   field_type: number
   name: Items per group
+  group: Display
   optional: true
   description: The most items to list in one group, or in the whole list when it is not grouped. Leave empty to fill the screen and share it between groups automatically. A group never lists more than 12.
   min: 1
   max: 40
   placeholder: 5
+- keyname: sort
+  field_type: select
+  name: Order
+  group: Display
+  options:
+  - Recently updated first: updated-desc
+  - Newest first: created-desc
+  - Oldest first: created-asc
+  - Most discussed first: comments-desc
+  default: updated-desc
+- keyname: drafts
+  field_type: boolean
+  name: Hide draft pull requests
+  group: Display
+  description: Leaves draft pull requests out of every section.
+  default: false
 - keyname: highlight
   field_type: select
   name: Mark recent activity
+  group: Display
   description: Items updated within this time have their age printed in reverse.
   options:
   - Last 24 hours: '24'
@@ -448,6 +478,7 @@ custom_fields:
 - keyname: appearance
   field_type: select
   name: Appearance
+  group: Display
   description: Dark shows light text on a black screen.
   options:
   - Light: light

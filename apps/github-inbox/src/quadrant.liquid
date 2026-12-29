@@ -53,6 +53,7 @@
 </div>
 <div class="title_bar{{ appearance_class }}" data-appearance="{{ appearance }}">
   <img class="image" src="{{ icon_uri }}" alt="">
-  <span class="title" data-footer-name="true">{{ plugin_name }}</span>
-  {% if bar_detail != blank %}<span class="instance portrait:hidden">{{ bar_detail }}</span>{% endif %}
+  <span class="title{% if status == 'ok' and incomplete %} portrait:hidden{% endif %}" data-footer-name="true">{{ plugin_name }}</span>
+  {% if bar_detail != blank %}<span class="instance portrait:hidden" data-short="{{ bar_short }}">{{ bar_detail }}</span>{% endif %}
+  {% if status == 'ok' and incomplete %}<span class="title hidden portrait:flex" data-short-warning="true">Sections missing</span>{% endif %}
 </div>

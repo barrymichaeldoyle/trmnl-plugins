@@ -22,7 +22,7 @@ Existing recipes each cover one slice: pull requests for chosen repositories, re
 ## Decisions
 
 - **Search, not notifications.** GitHub's notifications API needs a classic token and reflects read state, which changes as soon as mail is opened. Search states what is true now: this pull request still wants your review.
-- **One GraphQL request.** Up to seven aliased searches in one `POST`, one rate-limit point, and pull request status (review decision, checks, conflicts) arrives with the list. REST would need a call per pull request.
+- **One GraphQL request.** Up to sixteen aliased searches (six built-in sections and four custom ones, with a search that names neither issues nor pull requests sent as two) in one `POST`, one rate-limit point, and pull request status (review decision, checks, conflicts) arrives with the list. REST would need a call per pull request.
 - **Sign in with a GitHub App; a token is optional.** Signing in is one button, where a fine-grained token means choosing repositories, four permissions and an expiry, and doing it again when it expires. A GitHub App is used rather than an OAuth App because an OAuth App can only ask for the `repo` scope, which is read and write on every private repository; a GitHub App asks for read-only access and sees only the accounts it is installed on. The price is one extra step: the installer installs the app on their account or organisation. The token field remains for people whose organisation will not install the app, and takes precedence when filled in.
 - **The query is built in Liquid.** The transform runs after the poll, so the request body has to be assembled from the settings in `polling_body`.
 - **Custom sections** (two at first, four since 27 December 2026). Any GitHub search with a title covers what the built-in sections do not: good first issues, dependency updates, a team's label.
@@ -37,6 +37,7 @@ Existing recipes each cover one slice: pull requests for chosen repositories, re
 - **One accent per kind of colour screen** (27 December 2026). A first version gave every section its own hue; on TRMNL Frame that was four coloured stripes of equal weight, with white words on the two inks that carry them worst. TRMNL's model list has three real families (three or four inks, six or seven inks, full colour), and each now uses only what helps: yellow for the section headings (until 28 December 2026, for the lead), red for broken, green for approved, black for the rest, and a deep blue in place of yellow on full-colour screens. The table and contrast figures are in the app README. Audited on every palette, light and dark.
 - **Private repositories owned by somebody else need a classic token** (27 December 2026). The GitHub App only sees accounts it is installed on, and a fine-grained token covers one owner and not repositories you are a collaborator on. Asking another owner to install the app is not always possible, so the token is now the first field and explains which case needs what, including that the scope can write.
 - **Pasted repository names are tidied**: web and SSH addresses, `repo:`/`user:`/`org:` prefixes, semicolons, line breaks and capitals are all accepted.
+- **TRMNL's pre-check (trmy), 29 December 2026.** It asked for five changes before submission, all made: the account name no longer pushes the time off the title bar, section names in the counts layout may take two lines, the X landscape quadrant shows counts in fewer, larger columns, the form's fields are grouped, and yes and no settings are checkboxes (the old saved words are still understood). The pull request review the same day added: hidden drafts left out by the search, a valid request when every section is off, and a warning about a failed section on narrow portrait screens. The script also fits the view again when a font arrives late, which had now and then cut the last row off on a busy machine.
 - **Counts are GitHub's totals; the list is the first 20 per section.** "Only those needing action" filters those 20, so its count gains a `+` when the section has more.
 
 ## Registering the GitHub App
@@ -76,7 +77,7 @@ None of these can be tested locally. Confirmed on 26 December 2026: 1 (sign-in c
 
 ## Known limits
 
-- Hiding drafts in a section that mixes issues and pull requests happens in the transform, so that section's count is reduced only by the drafts among the first 20.
+- Hidden drafts are left out by the search itself for the built-in sections. A custom search runs as written, so its drafts are removed from the first 20 results and a longer section shows an approximate count (`~`).
 - A small view shows the first few sections with their latest two or more items each; the sections after them are not mentioned.
 - An item in two sections is drawn in the first one.
 - Screens under 600 px on their long side (Playdate, Zectrix Note 4) are too small for the framework's own title bar, and parts are cut off there.

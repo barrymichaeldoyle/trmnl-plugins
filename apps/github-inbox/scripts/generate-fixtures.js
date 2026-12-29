@@ -4,7 +4,7 @@
 // Repositories, people and titles are invented and deterministic. Record a
 // real response with scripts/fetch-inbox.js when the shape needs checking; it
 // goes to the ignored .cache/, since it names private work.
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 
 const NOW = Date.parse('2026-12-18T14:00:00Z');
 const HOUR = 3600000;
@@ -87,6 +87,10 @@ const fixtures = {
   'quiet.json': response({ reviews: list([reviews[0]]), mine: list([]), assigned: list([]), issues: list([]), incoming: list([]) }),
   // Nothing waiting anywhere.
   'clear.json': response({ reviews: list([]), mine: list([]), assigned: list([]), issues: list([]), incoming: list([]) }),
+  // An account name about as long as GitHub allows, for the title bar.
+  'long-login.json': { data: { ...response({ reviews: list(reviews), mine: list([]), assigned: list(assigned), issues: list(issues), incoming: list(incoming) }).data, viewer: { login: 'a-contributor-with-quite-a-long-name' } } },
+  // GitHub answered some sections, all empty, and refused another.
+  'partial.json': { ...response({ reviews: list([]), mine: list([]), assigned: list([]), issues: list([]) }), errors: [{ type: 'FORBIDDEN', path: ['incoming'], message: 'Resource not accessible by integration' }] },
   // A token saved with every section switched off.
   'no-sections.json': response({}),
   // The polling URL is empty until a token is saved, so nothing is fetched.
@@ -99,5 +103,9 @@ const fixtures = {
 };
 
 const directory = new URL('../fixtures/', import.meta.url);
-for (const [name, value] of Object.entries(fixtures)) await writeFile(new URL(name, directory), JSON.stringify(value, null, 2) + '\n');
+for (const [name, value] of Object.entries(fixtures)) {
+  const text = JSON.stringify(value, null, 2) + '\n';
+  // An unchanged file is left alone: tests in other processes may be reading it.
+  if (await readFile(new URL(name, directory), 'utf8').catch(() => '') !== text) await writeFile(new URL(name, directory), text);
+}
 console.log(`Wrote ${Object.keys(fixtures).length} fixtures.`);

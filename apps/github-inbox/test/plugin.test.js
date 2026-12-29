@@ -65,9 +65,8 @@ test('each section setting changes or removes its search', async () => {
   assert.deepEqual(Object.keys(await queries({ reviews: 'off', mine: 'off', assigned: 'off', mentions: 'on', issues: 'on', incoming: 'off' })), ['mentions', 'mentions_prs', 'issues']);
   // Open issues are on for a new install, and for one saved before the setting had a value.
   const issues = plugin.settings.custom_fields.find(entry => entry.keyname === 'issues');
-  assert.equal(issues.default, 'on');
-  assert.deepEqual(issues.options.map(option => Object.values(option)[0]).sort(), ['off', 'on']);
-  for (const fields of [{}, { issues: 'on' }, { issues: '' }]) assert.equal((await queries(fields)).issues, 'is:issue is:open user:@me archived:false sort:updated-desc', JSON.stringify(fields));
+  assert.deepEqual([issues.field_type, issues.default], ['boolean', true]);
+  for (const fields of [{}, { issues: true }, { issues: 'true' }, { issues: 'on' }, { issues: '' }]) assert.equal((await queries(fields)).issues, 'is:issue is:open user:@me archived:false sort:updated-desc', JSON.stringify(fields));
   assert.deepEqual(Object.keys(await queries({ issues: 'off' })), ['reviews', 'mine', 'assigned', 'assigned_prs', 'incoming']);
   const { issues: unused, ...withoutIssues } = await queries({});
   assert.deepEqual(await queries({ issues: 'off' }), withoutIssues);
@@ -75,16 +74,25 @@ test('each section setting changes or removes its search', async () => {
   assert.equal(mentions.mentions, 'is:open mentions:@me archived:false sort:updated-desc is:issue');
   assert.equal(mentions.mentions_prs, 'is:open mentions:@me archived:false sort:updated-desc is:pr');
   const none = await poll({ reviews: 'off', mine: 'off', assigned: 'off', issues: 'off', incoming: 'off' });
-  assert.deepEqual(none.json.variables, { n: 20 });
-  assert.ok(none.json.query.startsWith('query($n:Int!){viewer{login} rateLimit{remaining resetAt}}'));
+  // GraphQL refuses a declared variable or a fragment nothing uses.
+  assert.deepEqual(none.json, { query: 'query{viewer{login} rateLimit{remaining resetAt}}', variables: {} });
+});
+
+test('yes and no settings read a boolean, its text and the words saved before they were checkboxes', async () => {
+  const kept = { reviews: 'off', mine: 'off', assigned: 'off' };
+  for (const key of ['issues', 'incoming', 'mentions']) {
+    for (const value of [true, 'true', 'on']) assert.ok(key in await queries({ ...kept, [key]: value }), `${key} ${value}`);
+    for (const value of [false, 'false', 'off']) assert.ok(!(key in await queries({ ...kept, [key]: value })), `${key} ${value}`);
+  }
+  for (const value of [true, 'true', 'hide']) assert.ok((await queries({ drafts: value })).mine.includes('draft:false'), String(value));
+  for (const value of [false, 'false', 'show', '']) assert.ok(!(await queries({ drafts: value })).mine.includes('draft:false'), String(value));
 });
 
 test('incoming pull requests are other people\'s in your repositories, or in the listed ones, and can be switched off', async () => {
   const field = plugin.settings.custom_fields.find(entry => entry.keyname === 'incoming');
-  assert.equal(field.field_type, 'select');
+  assert.equal(field.field_type, 'boolean');
   assert.equal(field.name, 'Incoming pull requests');
-  assert.equal(field.default, 'on');
-  assert.deepEqual(field.options.map(option => Object.values(option)[0]).sort(), ['off', 'on']);
+  assert.equal(field.default, true);
   // On for a new install, and for an install saved before the setting existed.
   // Pull requests you wrote stay out: they have their own section.
   const own = 'is:pr is:open -author:@me user:@me archived:false sort:updated-desc';
@@ -134,9 +142,12 @@ test('repositories, extra filters, drafts and order shape every built-in search'
   assert.equal(tuned.incoming, 'is:pr is:open -author:@me draft:false user:@me archived:false -author:app/dependabot -label:"on hold" sort:created-asc');
   // Issues have no drafts to leave out.
   assert.equal(tuned.issues, 'is:issue is:open user:@me archived:false -author:app/dependabot -label:"on hold" sort:created-asc');
-  // Draft pull requests are filtered by the transform in a section that mixes in issues.
+  // A section that mixes in issues leaves drafts out of its pull request half only.
   assert.equal(tuned.assigned, 'is:open assignee:@me archived:false -author:app/dependabot -label:"on hold" sort:created-asc is:issue');
-  assert.equal(tuned.assigned_prs, 'is:open assignee:@me archived:false -author:app/dependabot -label:"on hold" sort:created-asc is:pr');
+  assert.equal(tuned.assigned_prs, 'is:open assignee:@me archived:false -author:app/dependabot -label:"on hold" sort:created-asc is:pr draft:false');
+  assert.equal((await queries({ mentions: 'on', drafts: 'hide' })).mentions_prs, 'is:open mentions:@me archived:false sort:updated-desc is:pr draft:false');
+  // A custom search runs as written.
+  assert.equal((await queries({ custom_1_query: 'label:bug', drafts: 'hide' })).custom_1_prs, 'label:bug sort:updated-desc is:pr');
   // Quotes and backslashes typed into the repository list cannot break out of the query.
   assert.equal((await queries({ repositories: 'a/b" OR \\' })).reviews, 'is:pr is:open review-requested:@me repo:a/b user:or archived:false sort:updated-desc');
 });
@@ -244,16 +255,18 @@ test('every fixture renders all four views with framework markup only', async ()
   // Every one of the 110 rows that came back is counted once.
   assert.equal(figures.reduce((sum, [, figure]) => sum + parseInt(figure, 10), 0), 110);
   // The narrow views drop the account and time from the title bar in portrait; the wide ones keep them.
-  for (const view of views) assert.equal((await render(view, 'inbox')).includes('<span class="instance portrait:hidden">marlowe · Updated 16:00</span>'), ['half_vertical', 'quadrant'].includes(view), view);
-  for (const view of ['full', 'half_horizontal']) assert.ok((await render(view, 'inbox')).includes('<span class="instance">marlowe · Updated 16:00</span>'), view);
+  for (const view of views) assert.equal((await render(view, 'inbox')).includes('<span class="instance portrait:hidden" data-short="Updated 16:00">marlowe · Updated 16:00</span>'), ['half_vertical', 'quadrant'].includes(view), view);
+  for (const view of ['full', 'half_horizontal']) assert.ok((await render(view, 'inbox')).includes('<span class="instance" data-short="Updated 16:00">marlowe · Updated 16:00</span>'), view);
   // When GitHub refused a section the title bar says so in place of the account, and an empty inbox is not called clear.
   const refused = [{ type: 'FORBIDDEN', path: ['mine'], message: 'Resource not accessible by personal access token' }];
   for (const view of views) {
     for (const name of ['inbox', 'quiet', 'clear']) {
       const failed = markup(await renderView(plugin, view, { data: { ...plugin.fixtures[name], errors: refused }, ...previewTiming(plugin, name) }));
       const bar = failed.split('class="title_bar')[1];
-      assert.ok(bar.includes('>Some sections failed · Updated 16:00</span>') && !bar.includes('marlowe'), `${view} ${name}`);
+      assert.ok(bar.includes('>Some sections failed</span>') && !bar.includes('marlowe'), `${view} ${name}`);
       assert.ok(!failed.includes('All clear'), `${view} ${name}`);
+      // In portrait the narrow views have room for one or the other, so a shorter warning takes the place of the name.
+      assert.equal(bar.includes('<span class="title hidden portrait:flex" data-short-warning="true">Sections missing</span>'), ['half_vertical', 'quadrant'].includes(view), `${view} ${name}`);
       assert.equal(failed.includes('data-board="true"'), name !== 'clear', `${view} ${name}`);
     }
     // Nothing found and a section missing: the figures are shown, each a nought, rather than a blank view.
@@ -309,7 +322,7 @@ test('a section with a count but no rows to list never leaves a view blank', asy
       const text = html.split('<div class="title_bar')[0].replace(/<[^>]*>/g, '').trim();
       assert.notEqual(text, '', `${view} ${JSON.stringify(fields)} draws nothing above the title bar`);
       // With nothing to list the view shows the section's figure instead.
-      assert.ok(html.includes('data-count="assigned"') && />24<\/span>/.test(html) && !html.includes('data-board='), `${view} ${JSON.stringify(fields)}`);
+      assert.ok(html.includes('data-count="assigned"') && />~24<\/span>/.test(html) && !html.includes('data-board='), `${view} ${JSON.stringify(fields)}`);
     }
   }
 });

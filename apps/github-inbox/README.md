@@ -1,6 +1,6 @@
 # GitHub Inbox
 
-A TRMNL recipe that answers one question from across the room: is anything waiting for me on GitHub? It shows your work in sections, in the order you choose, each with its most recently updated items first, and almost everything about it is a setting.
+A TRMNL recipe that answers one question from across the room: is anything waiting for me on GitHub? It shows your work in sections, in the order you choose, each with its most recently updated items first unless you choose another order, and almost everything about it is a setting.
 
 ![Full view](docs/screenshots/full.png)
 
@@ -23,12 +23,12 @@ Installers sign in with GitHub through a read-only GitHub App; a personal access
 | Review requests | You and your teams, only you directly, off | You and your teams |
 | Your pull requests | All, only those needing action, off | All |
 | Assigned to you | Issues and pull requests, issues only, pull requests only, off | Both |
-| Mentions | Off, on | Off |
-| Open issues | On, off: every open issue in the projects you watch | On |
-| Incoming pull requests | On, off: other people's open pull requests in the projects you watch | On |
+| Mentions | On or off | Off |
+| Open issues | On or off: every open issue in the projects you watch | On |
+| Incoming pull requests | On or off: other people's open pull requests in the projects you watch | On |
 | Custom section (four of them) | A title and any GitHub issue and pull request search | None |
 | Extra filters | Search qualifiers added to every built-in section, such as `-author:app/dependabot` | None |
-| Draft pull requests | Show, hide | Show |
+| Hide draft pull requests | On or off | Off |
 | Order | Recently updated, newest, oldest, most discussed | Recently updated |
 | Layout | List, counts only | List |
 | Group the list by | Section, repository, no grouping | Section |
@@ -36,6 +36,8 @@ Installers sign in with GitHub through a read-only GitHub App; a personal access
 | Items per group | 1 to 40 | Fill the screen, shared between groups |
 | Mark recent activity | Last 24 hours, 4 hours, hour, off (the age is printed in reverse) | Last 24 hours |
 | Appearance | Light, dark | Light |
+
+With drafts hidden, a custom section whose results run past the fetched page shows an approximate figure (`~12`), because only the fetched drafts can be taken off.
 
 A pull request's status is the first of: Draft, Changes requested, Checks failing, Conflicts, Approved, Checks running and, for your own, Awaiting review. "Needing action" keeps your pull requests with changes requested, failing checks, conflicts or an approval.
 
@@ -61,7 +63,7 @@ pnpm build:github          # dist/github-inbox.zip for TRMNL's importer
 ```sh
 GITHUB_TOKEN=$(gh auth token) pnpm --filter @trmnl/github-inbox fetch   # the recipe's real request, saved to .cache/
 pnpm --filter @trmnl/github-inbox fixtures                              # rewrite the synthetic fixtures
-pnpm --filter @trmnl/github-inbox audit                                 # every view on every TRMNL screen shape, both orientations
+pnpm --filter @trmnl/github-inbox run audit                             # every view on every TRMNL screen shape, both orientations
 pnpm --filter @trmnl/github-inbox measure                               # remeasure rows per screen (CAPACITY)
 ```
 
@@ -87,7 +89,7 @@ A recorded response names private repositories and titles, so it stays in the ig
 - **Before the script runs** the markup shows what the transform worked out for the two TRMNL models: lines of rows per view (`CAPACITY`, measured by `scripts/measure-rows.js`, less `MARGIN`) shared between groups, as a bitmask per row that `shared.liquid` turns into responsive display classes. This is only a fallback; the script replaces it. The framework's overflow columns are not used: their fixed gaps and repeated headings cost a third of the space.
 - **Views** (`src/*.liquid`): framework classes only, and the same board in all four: a heading per group, then rows of state, repository, title and age. Half vertical puts the repository under each title, the strip drops it when groups sit side by side, and the quadrant leaves it out. Nothing waiting is an "All clear" screen.
 
-If the markup or type size of a row or heading changes, or the fitting script does, run `audit`: it draws every review case in all four views on every screen shape TRMNL lists (`scripts/devices.json`, from trmnl.com/api/models), in both orientations, and fails if anything is cut off. Then run `measure` and update `CAPACITY` and `HEADING` for the fallback.
+If the markup or type size of a row or heading changes, or the fitting script does, run the `audit` script with the command above (plain `pnpm audit` is pnpm's own dependency check): it draws every review case in all four views on every screen shape TRMNL lists (`scripts/devices.json`, from trmnl.com/api/models), in both orientations, and fails if anything is cut off. Then run `measure` and update `CAPACITY` and `HEADING` for the fallback.
 
 The audit takes options, each as its own argument: `devices=frame,og_png`, `cases=inbox,busy`, `shots=yes` (images in `dist/audit`), `palettes=color-6a,color-3bwr`, `ink=yes` (the muted tones a real colour panel prints) and `dark=yes` (the device's own dark mode). After changing colours, look at the images: the audit only finds text that is cut off.
 
@@ -98,6 +100,8 @@ The audit takes options, each as its own argument: `devices=frame,og_png`, `case
 | `inbox` | A working day: five sections, fourteen items |
 | `busy` | Eight sections, long lists, long names, four-figure counts |
 | `quiet` | One review request |
+| `long-login` | An account name too long for a narrow title bar |
+| `partial` | One section refused by GitHub, the others empty |
 | `clear` | Nothing waiting |
 | `no-sections` | Every section switched off |
 | `no-token` | Before GitHub is connected |
