@@ -12,9 +12,8 @@
 | 3. Confirm the TRMNL-side assumptions below | Done 28 December 2026, except revoking a real sign-in (a rejected token was tested) and item 10 |
 | 4. Record review baselines once the layouts are approved | Not started |
 | 5. Icon, listing copy, privacy policy | Done 28 December 2026: `assets/`, `docs/listing.md` and `PRIVACY.md` in the app |
-| 6. Make 586571 safe to show publicly | Not done: it still holds the author's token. Move the token to 592485 ("My GitHub Inbox", the author's own copy, created 28 December 2026), swap the playlist, then clear the token and set Extra filters to `is:public` on 586571 |
-| 7. Check sign-in without a token on 586571, and look at the preview image | After step 6 |
-| 8. Merge, turn on "Share OAuth credentials with recipe installers", ask trmy, submit | Ask the author first. The About links need the app folder on `main` |
+| 6. Listing preview | Decided 29 December 2026: 586571 stays the author's own inbox, token included, and is submitted as it is. Its latest screen becomes the public preview, private repository titles included; the author is fine with that |
+| 7. Merge, turn on "Share OAuth credentials with recipe installers", ask trmy, submit | Ask the author first. The About links need the app folder on `main` |
 
 ## Why another GitHub recipe
 
@@ -88,4 +87,4 @@ None of these can be tested locally. Confirmed on 26 December 2026: 1 (sign-in c
 
 ## Uploading a second copy
 
-`src/settings.yml` carries `id: 586571`, so an upload without `TRMNL_PLUGIN_ID` aims at that plugin instead of creating one. To create a copy, stage the files elsewhere without the `id` line. Uploading to 592485 resets its name to "GitHub Inbox"; rename it afterwards.
+`src/settings.yml` carries `id: 586571`, so an upload without `TRMNL_PLUGIN_ID` aims at that plugin instead of creating one. To create a copy, stage the files elsewhere without the `id` line. An empty test copy, 592485, was made this way on 28 December 2026 for the new-installer checks and can be deleted.

@@ -18,13 +18,7 @@ Drafted 28 December 2026. Not submitted. Status and open steps are in [the plan]
 
 ## Preview image
 
-TRMNL uses the latest screen the submitted plugin drew as the listing's preview, or the one chosen with "Generate marketplace preview" ([help article](https://help.trmnl.com/en/articles/12772238-demo-data-for-publishing-plugins), read 28 December 2026). The values typed into the form are not shown to installers, but the screen is. The submitted plugin (586571) must therefore never draw private work:
-
-- no personal access token, only the GitHub sign-in;
-- "Extra filters" set to `is:public`, which applies to every built-in section;
-- no custom searches unless they also say `is:public`.
-
-Look at the preview itself before submitting. The author's own inbox runs in a separate private plugin.
+TRMNL uses the latest screen the submitted plugin drew as the listing's preview, or the one chosen with "Generate marketplace preview" ([help article](https://help.trmnl.com/en/articles/12772238-demo-data-for-publishing-plugins), read 28 December 2026). The values typed into the form are not shown to installers, but the screen is. The submitted plugin (586571) is also the author's own inbox, so the preview can show titles from private repositories; the author accepted that on 29 December 2026. To change it later, set "Extra filters" to `is:public`, refresh, and choose "Generate marketplace preview"; the preview then stays as chosen and the filter can be removed.
 
 ## Screenshots
 
