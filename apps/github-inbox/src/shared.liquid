@@ -1,0 +1,636 @@
+{%- comment -%}
+  Shared runs before each view. The transform supplies status, counts (one per
+  section that is switched on), groups (the board: grouped, ordered and trimmed,
+  with a take_<view> row allowance and per-screen visibility), cls (row classes
+  for each view), show_list, all_clear, login and updated_at, so the views only
+  arrange them.
+{%- endcomment -%}
+{%- assign options = trmnl.plugin_settings.custom_fields_values -%}
+{%- assign plugin_name = trmnl.plugin_settings.instance_name | default: 'GitHub Inbox' | escape -%}
+{%- assign message_title = '' -%}
+{%- assign message_text = '' -%}
+{%- case status -%}
+  {%- when 'ok' -%}
+    {%- if all_clear -%}
+      {%- assign message_title = 'All clear' -%}
+      {%- assign message_text = 'Nothing is waiting for you on GitHub.' -%}
+    {%- endif -%}
+  {%- when 'setup' -%}
+    {%- assign message_title = 'Connect GitHub' -%}
+    {%- assign message_text = 'Open this plugin’s settings and connect your GitHub account.' -%}
+  {%- when 'auth' -%}
+    {%- assign message_title = 'Reconnect GitHub' -%}
+    {%- assign message_text = 'GitHub no longer accepts this sign-in. Open this plugin’s settings and connect GitHub again, or replace the token.' -%}
+  {%- when 'access' -%}
+    {%- assign message_title = 'GitHub refused access' -%}
+    {%- assign message_text = 'This sign-in cannot read pull requests and issues. Install the GitHub Inbox app on the account or organisation that owns them, or check the scopes of your token.' -%}
+  {%- when 'rate' -%}
+    {%- assign message_title = 'GitHub rate limit reached' -%}
+    {%- assign message_text = 'GitHub is limiting requests for this account. The inbox will return within the hour.' -%}
+  {%- when 'no_sections' -%}
+    {%- assign message_title = 'Nothing to show' -%}
+    {%- assign message_text = 'Every section is switched off. Turn one on in this plugin’s settings.' -%}
+  {%- else -%}
+    {%- assign message_title = 'GitHub inbox unavailable' -%}
+    {%- capture message_text -%}{% if detail != blank %}GitHub said: {{ detail | escape }}{% else %}The latest response could not be read. The next refresh will try again.{% endif %}{%- endcapture -%}
+{%- endcase -%}
+{%- assign bar_detail = '' -%}
+{%- assign bar_short = '' -%}
+{%- if status == 'ok' -%}
+  {%- comment -%}A section GitHub refused is said on the bar in place of the account and time, so a short list is not read as a clear one.{%- endcomment -%}
+  {%- capture bar_detail -%}{% if incomplete %}Some sections failed{% else %}{% if login != blank %}{{ login | escape }} · {% endif %}{{ updated_at | escape }}{% endif %}{%- endcapture -%}
+  {%- comment -%}What the script leaves on the bar where the account does not fit beside the name.{%- endcomment -%}
+  {%- unless incomplete -%}{%- assign bar_short = updated_at | escape -%}{%- endunless -%}
+{%- endif -%}
+
+{%- comment -%}
+  Dark uses the framework's inverse tokens on this plugin's own content, so a
+  mashup neighbour keeps its appearance. A full view owns the screen, so the
+  script below switches the whole screen to dark mode instead.
+{%- endcomment -%}
+{%- assign appearance = 'light' -%}
+{%- assign appearance_class = '' -%}
+{%- assign ink = 'black' -%}
+{%- assign paper = 'white' -%}
+{%- if options.appearance == 'dark' -%}
+  {%- assign appearance = 'dark' -%}
+  {%- assign appearance_class = ' inverse bg--canvas' -%}
+  {%- assign ink = 'white' -%}
+  {%- assign paper = 'black' -%}
+{%- endif -%}
+{%- comment -%}An inbox tray: the listing symbol simplified for e-ink.{%- endcomment -%}
+{%- capture icon_svg -%}<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 13h5l1 3h6l1-3h5" fill="none" stroke="{{ ink }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{%- endcapture -%}
+{%- assign icon_uri = icon_svg | base64_encode | prepend: 'data:image/svg+xml;base64,' -%}
+{%- comment -%}Markers are drawn, never emoji: this one, a branch joining a line, is an open pull request.{%- endcomment -%}
+{%- capture pull_shape -%}<circle cx="4" cy="3.5" r="1.75"/><circle cx="4" cy="12.5" r="1.75"/><circle cx="12" cy="12.5" r="1.75"/><path d="M4 5.25v5.5M12 10.75V7a2 2 0 0 0-2-2H8.5M10 3 8 5l2 2"/>{%- endcapture -%}
+{%- comment -%}All clear gets its own mark: a ringed tick with rays.{%- endcomment -%}
+{%- capture clear_svg -%}<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><circle cx="60" cy="60" r="34" fill="{{ ink }}"/><path d="M45 61l11 11 20-23" fill="none" stroke="{{ paper }}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><g stroke="{{ ink }}" stroke-width="5" stroke-linecap="round"><path d="M60 6v10M60 104v10M6 60h10M104 60h10M21.8 21.8l7.1 7.1M91.1 91.1l7.1 7.1M21.8 98.2l7.1-7.1M91.1 28.9l7.1-7.1"/></g></svg>{%- endcapture -%}
+{%- assign clear_uri = clear_svg | base64_encode | prepend: 'data:image/svg+xml;base64,' -%}
+{%- comment -%}
+  Board glyphs, in the order of the transform's STATES: changes requested,
+  checks failing, conflicts, approved, review wanted, checks running, awaiting
+  review, draft, open pull request, issue. Broken states are solid blocks, the
+  rest are line drawings, so the solid shapes are what the eye finds first.
+{%- endcomment -%}
+{%- capture glyph_text -%}
+<rect width="24" height="24" rx="5" fill="{{ ink }}"/><path d="M12 5v7.5M8.25 8.75h7.5M8.25 18h7.5" fill="none" stroke="{{ paper }}" stroke-width="2.6" stroke-linecap="round"/>|
+<rect width="24" height="24" rx="5" fill="{{ ink }}"/><path d="M7.5 7.5l9 9M16.5 7.5l-9 9" fill="none" stroke="{{ paper }}" stroke-width="3" stroke-linecap="round"/>|
+<path d="M12 3 22 21H2Z" fill="{{ ink }}" stroke="{{ ink }}" stroke-width="3" stroke-linejoin="round"/><path d="M12 9v6" fill="none" stroke="{{ paper }}" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="18.6" r="1.5" fill="{{ paper }}"/>|
+<circle cx="12" cy="12" r="11.5" fill="{{ ink }}"/><path d="M6.8 12.6l3.6 3.6 6.8-7.6" fill="none" stroke="{{ paper }}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>|
+<path d="M1 12C4.2 6.6 7.8 4.2 12 4.2S19.8 6.6 23 12C19.8 17.4 16.2 19.8 12 19.8S4.2 17.4 1 12Z" fill="{{ ink }}"/><circle cx="12" cy="12" r="4.6" fill="{{ paper }}"/><circle cx="12" cy="12" r="2.3" fill="{{ ink }}"/>|
+<circle cx="12" cy="12" r="10" fill="none" stroke="{{ ink }}" stroke-width="2.2"/><circle cx="7.2" cy="12" r="1.6" fill="{{ ink }}"/><circle cx="12" cy="12" r="1.6" fill="{{ ink }}"/><circle cx="16.8" cy="12" r="1.6" fill="{{ ink }}"/>|
+<circle cx="12" cy="12" r="10" fill="none" stroke="{{ ink }}" stroke-width="2.2"/><path d="M12 6.5V12l3.8 2.4" fill="none" stroke="{{ ink }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>|
+<circle cx="12" cy="12" r="10" fill="none" stroke="{{ ink }}" stroke-width="2.2" stroke-dasharray="4.2 3.65"/>|
+<g transform="scale(1.5)" fill="none" stroke="{{ ink }}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">{{ pull_shape }}</g>|
+<circle cx="12" cy="12" r="10" fill="none" stroke="{{ ink }}" stroke-width="2.2"/><circle cx="12" cy="12" r="3" fill="{{ ink }}"/>
+{%- endcapture -%}
+{%- assign glyph_shapes = glyph_text | split: '|' -%}
+{%- capture glyph_uris -%}
+  {%- for shape in glyph_shapes -%}
+    {%- capture glyph_svg -%}<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{{ shape | strip }}</svg>{%- endcapture -%}
+    {{- glyph_svg | base64_encode | prepend: 'data:image/svg+xml;base64,' -}}|
+  {%- endfor -%}
+{%- endcapture -%}
+{%- assign glyphs = glyph_uris | split: '|' -%}
+{%- comment -%}
+  The transform gives every row and heading a number saying which screens show
+  it: 1 TRMNL OG landscape, 2 OG portrait, 4 TRMNL X landscape, 8 X portrait.
+  visibility[number] is the matching set of display classes; 15 needs none.
+  floor keeps the division whole in every Liquid implementation.
+{%- endcomment -%}
+{%- capture visibility_text -%}
+  {%- for mask in (0..14) -%}
+    {%- assign on_og = mask | modulo: 2 -%}
+    {%- assign on_og_portrait = mask | divided_by: 2 | floor | modulo: 2 -%}
+    {%- assign on_x = mask | divided_by: 4 | floor | modulo: 2 -%}
+    {%- assign on_x_portrait = mask | divided_by: 8 | floor | modulo: 2 -%}
+    {%- if on_og == 0 %} hidden{% endif %} portrait:{% if on_og_portrait == 1 %}flex{% else %}hidden{% endif %} lg:{% if on_x == 1 %}flex{% else %}hidden{% endif %} lg:portrait:{% if on_x_portrait == 1 %}flex{% else %}hidden{% endif %}|
+  {%- endfor -%}
+{%- endcapture -%}
+{%- assign visibility = visibility_text | split: '|' -%}
+
+<script>
+(function () {
+  // A full view owns the screen: use the framework's dark mode so the padding
+  // around the view is dark too. Under screen dark mode, inverse would flip back
+  // to light, so the scoped classes are removed.
+  function applyAppearance() {
+    var dark = document.querySelectorAll('[data-appearance="dark"]');
+    if (!dark.length || dark[0].closest('.mashup')) return;
+    var screen = dark[0].closest('.screen');
+    if (!screen) return;
+    screen.classList.add('screen--dark-mode');
+    dark.forEach(function (element) { element.classList.remove('inverse', 'bg--canvas'); });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('readystatechange', function () {
+      if (document.readyState === 'interactive') applyAppearance();
+    }, { once: true });
+  } else applyAppearance();
+
+  // Fitting. The markup carries more rows than a small screen holds and
+  // several ways to set them, because one recipe is drawn on dozens of screens
+  // and in either orientation. Everything below measures the view where it is
+  // drawn and keeps what fits.
+  function list(nodes) { return Array.prototype.slice.call(nodes); }
+  function tokens(text) { return String(text || '').split(' ').filter(Boolean); }
+  function drawn(element) { return element.getClientRects().length > 0; }
+  function high(element) { return element.getBoundingClientRect().height; }
+  function floor(layout) {
+    var bounds = layout.getBoundingClientRect();
+    var scale = bounds.height / layout.offsetHeight || 1;
+    return bounds.bottom - parseFloat(getComputedStyle(layout).paddingBottom) * scale + 0.5;
+  }
+  function lowest(elements) {
+    return elements.reduce(function (bottom, element) { return drawn(element) ? Math.max(bottom, element.getBoundingClientRect().bottom) : bottom; }, 0);
+  }
+  // Colour, sparingly. Each kind of colour screen has one accent, for the
+  // category headings; red says broken and green approved. The rest stays black
+  // on white. The accent is the ink that type reads best on: black on a panel's
+  // yellow is about 15 to 1, where white on its blue or green is only 3 to 1, so
+  // those two never carry words. Backlit screens glare in yellow and take a deep
+  // blue; black, white and red keeps black headings. Monochrome screens, and
+  // screens given a
+  // TRMNL theme of their own, are left as they are.
+  var INKS = {
+    'color-3bwr': { broken: 'red' },
+    'color-3bwy': { accent: 'yellow' },
+    'color-4bwry': { accent: 'yellow', broken: 'red' },
+    'color-6a': { accent: 'yellow', broken: 'red', approved: 'green' },
+    'color-7a': { accent: 'yellow', broken: 'red', approved: 'green' },
+    'color-full': { accent: 'blue-20', broken: 'red-30', approved: 'green-25' }
+  };
+  // Black type reads on yellow and on a panel's plain green; everything else takes white.
+  function light(ink) { return /^yellow/.test(ink) || ink === 'green'; }
+  // A drawing carries its colours inside it, so it is drawn again in others.
+  function redraw(image, swaps) {
+    var mark = ';base64,';
+    var source = image.getAttribute('src') || '';
+    var at = source.indexOf(mark);
+    if (at < 0) return;
+    var svg = atob(source.slice(at + mark.length)).replace(/"(black|white)"/g, function (whole, name) { return swaps[name] ? '"' + swaps[name] + '"' : whole; });
+    image.setAttribute('src', source.slice(0, at + mark.length) + btoa(svg));
+  }
+  // Dark mode and the inverse class each turn the canvas around, so both together make it light again.
+  function darkCanvas(element) {
+    var screen = element.closest('.screen');
+    return Boolean(screen && screen.classList.contains('screen--dark-mode')) !== Boolean(element.closest('.inverse'));
+  }
+  // The icons were drawn for the plugin's own Appearance setting. A device in
+  // dark mode turns everything else around, so they are turned with it.
+  function matchIcons(layout) {
+    [layout, layout.nextElementSibling].forEach(function (part) {
+      if (!part || part.hasAttribute('data-inked')) return;
+      part.setAttribute('data-inked', 'true');
+      if (darkCanvas(part) === (part.getAttribute('data-appearance') === 'dark')) return;
+      (part.querySelectorAll ? list(part.querySelectorAll('img')) : []).forEach(function (image) { redraw(image, { black: 'white', white: 'black' }); });
+    });
+  }
+  function paint(layout) {
+    var screen = layout.closest('.screen');
+    if (!screen || layout.hasAttribute('data-painted') || /screen--theme-/.test(screen.className)) return;
+    var name = Object.keys(INKS).filter(function (key) { return screen.classList.contains('screen--' + key); })[0];
+    if (!name) return;
+    layout.setAttribute('data-painted', name);
+    var inks = INKS[name];
+    // Where the canvas is dark the framework turns black and white around; ink on a hue stays the same.
+    var dark = darkCanvas(layout);
+    // The framework mirrors its lightness steps there too (10 to 75), so a step is mirrored back.
+    function shade(ink, turned) { return turned ? ink.replace(/-(\d+)$/, function (whole, step) { return '-' + (85 - step); }) : ink; }
+    var black = dark ? 'white' : 'black', white = dark ? 'black' : 'white';
+    function recolour(image, onInk, onPaper) { var swaps = {}; swaps[black] = onInk; swaps[white] = onPaper; redraw(image, swaps); }
+    function text(ink) { return light(ink) !== dark ? 'text--black' : 'text--white'; }
+    function swap(element, out, into) {
+      out.forEach(function (token) { element.classList.remove(token); });
+      into.forEach(function (token) { element.classList.add(token); });
+    }
+    function hex(ink) {
+      var probe = document.createElement('span');
+      probe.className = 'bg--' + shade(ink, dark);
+      layout.appendChild(probe);
+      var found = getComputedStyle(probe).backgroundColor;
+      layout.removeChild(probe);
+      return found;
+    }
+    // A full band of colour under every heading is too much, so a heading becomes a tab on a line, no taller than the band was.
+    list(layout.querySelectorAll('[data-group-header]')).forEach(function (heading) {
+      var row = document.createElement('div'), rule = document.createElement('div');
+      row.className = 'flex flex--row flex--center-y w--full';
+      rule.className = 'bg--black h--0.5 grow';
+      row.setAttribute('data-tab', 'true');
+      heading.parentNode.insertBefore(row, heading);
+      heading.classList.remove('w--full');
+      row.appendChild(heading);
+      row.appendChild(rule);
+    });
+    if (inks.accent) {
+      var accent = 'bg--' + shade(inks.accent, dark);
+      list(layout.querySelectorAll('[data-group-header]')).forEach(function (heading) { swap(heading, ['bg--black', 'text--white'], [accent, text(inks.accent)]); });
+      // In the counts, every figure that is not zero.
+      list(layout.querySelectorAll('[data-figure]')).forEach(function (figure) {
+        if (figure.textContent.trim() !== '0') figure.classList.add(accent, text(inks.accent), 'px--2', 'rounded');
+      });
+    }
+    list(layout.querySelectorAll('[data-state]')).forEach(function (chip) {
+      var state = parseInt(chip.getAttribute('data-state'), 10);
+      var ink = state < 3 ? inks.broken : state === 3 ? inks.approved : '';
+      if (!ink) return;
+      var front = light(ink) ? 'black' : 'white';
+      swap(chip, ['bg--black'], ['bg--' + shade(ink, dark)]);
+      // An approval is a filled tile, not only an edge.
+      list(chip.querySelectorAll('.bg--white')).forEach(function (inner) { swap(inner, ['bg--white'], ['bg--' + shade(ink, dark)]); });
+      list(chip.querySelectorAll('.label')).forEach(function (word) { swap(word, ['text--white'], [text(ink)]); });
+      list(chip.querySelectorAll('img')).forEach(function (image) { if (state === 2) recolour(image, front, hex(ink)); else recolour(image, hex(ink), front); });
+    });
+    if (inks.approved) list(layout.querySelectorAll('[data-clear]')).forEach(function (image) { recolour(image, hex(inks.approved), white); });
+  }
+  // Big screens. TRMNL Frame draws 2560 by 1440 px at the type sizes of an
+  // 800 by 480 screen, which would leave the view small in a corner. Where a
+  // screen is that much larger than its type, every size in the view moves up
+  // the framework's own scale: labels, titles, figures, images and spacing.
+  var UNITS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 72, 80, 96];
+  var VALUES = ['xxsmall', 'xsmall', 'small', 'base', 'large', 'xlarge', 'xxlarge', 'xxxlarge', 'mega', 'giga', 'tera', 'peta'];
+  var TITLES = { small: 'title title--xxlarge', base: 'value value--large', large: 'value value--xlarge', xlarge: 'value value--xxlarge', xxlarge: 'value value--xxlarge' };
+  var GAPS = { xsmall: 'gap', small: 'gap--medium', base: 'gap--xlarge', medium: 'gap--xxlarge', large: 'gap--xxlarge' };
+  function unit(size, times) {
+    return UNITS.reduce(function (best, entry) { return Math.abs(entry - size * times) < Math.abs(best - size * times) ? entry : best; }, 0);
+  }
+  // sizes is false for the parts of a row, whose type the board chooses.
+  function enlarge(classes, sizes, image) {
+    var names = tokens(classes);
+    function sized(kind) {
+      var found = 'base';
+      names.forEach(function (name) { var match = new RegExp('^' + kind + '--(x*small|base|x*large)$').exec(name); if (match) found = match[1]; });
+      return found;
+    }
+    var kind = !sizes ? '' : names.indexOf('title') >= 0 ? 'title' : names.indexOf('label') >= 0 ? 'label' : names.indexOf('description') >= 0 ? 'description' : names.indexOf('value') >= 0 ? 'value' : '';
+    var out = [];
+    if (kind === 'title') out.push(TITLES[sized('title')]);
+    // The largest label is 30 px, so a plain label of any other size becomes a figure.
+    var plain = kind === 'label' && sized('label') !== 'small' && !names.some(function (name) { return /^(label--(inverted|outline|filled|underline)|bg--)/.test(name); });
+    if (kind === 'label') out.push.apply(out, plain ? ['value', 'value--base'] : ['label', 'label--xxlarge']);
+    if (kind === 'description') out.push('title', 'title--xxlarge');
+    if (kind === 'value') out.push('value', 'value--' + VALUES[Math.min(VALUES.length - 1, VALUES.indexOf(sized('value')) + 3)]);
+    names.forEach(function (name) {
+      var match;
+      if ((match = /^(p[xy]?)--([0-9.]+)$/.exec(name))) out.push(match[1] + '--' + unit(parseFloat(match[2]), 2));
+      else if ((match = /^gap(?:--(xsmall|small|medium|large))?$/.exec(name))) out.push(GAPS[match[1] || 'base']);
+      else if (image && sizes && (match = /^([wh])--([0-9.]+)$/.exec(name))) out.push(match[1] + '--' + unit(parseFloat(match[2]), 2.5));
+      else if ((match = /^(portrait:)value--(x*small|base|x*large)$/.exec(name)) && kind === 'value') out.push(match[1] + 'value--' + VALUES[Math.min(VALUES.length - 1, VALUES.indexOf(match[2]) + 3)]);
+      else if (sizes && /^(sm|md|lg):(portrait:)?(label|title|value|description)--(x*small|base|x*large|mega)$/.test(name)) return;
+      else if (kind && (name === kind || new RegExp('^' + kind + '--(x*small|base|x*large)$').test(name))) return;
+      else out.push(name);
+    });
+    return out.join(' ');
+  }
+  function scaleUp(layout) {
+    var screen = layout.closest('.screen');
+    var big = false;
+    if (screen) {
+      var probe = document.createElement('span');
+      probe.className = 'label';
+      layout.appendChild(probe);
+      var type = parseFloat(getComputedStyle(probe).fontSize) || 16;
+      layout.removeChild(probe);
+      var long = Math.max(screen.offsetWidth, screen.offsetHeight);
+      var short = Math.min(screen.offsetWidth, screen.offsetHeight);
+      big = Math.min(long / 800, short / 480) * 16 / type >= 2.2;
+    }
+    // The classes as the markup gave them are kept from the first call, before any fitting changes them.
+    var parts = list(layout.querySelectorAll('*'));
+    if (!layout.hasAttribute('data-kept')) {
+      parts.forEach(function (element) { element.setAttribute('data-base', element.className); });
+      layout.setAttribute('data-kept', 'true');
+    }
+    if (big === Boolean(layout.inboxBig)) return false;
+    layout.inboxBig = big;
+    parts.forEach(function (element) {
+      if (!element.hasAttribute('data-base')) return;
+      var base = element.getAttribute('data-base');
+      var next = big ? enlarge(base, !element.hasAttribute('data-k'), element.tagName === 'IMG') : base;
+      if (element.className !== next) element.className = next;
+    });
+    list(layout.querySelectorAll('[data-fit]')).forEach(function (board) { board.inboxNow = null; });
+    return true;
+  }
+  // One-line text is cut to its line by the framework only after this runs,
+  // and until then a long title wraps and makes its row taller. A single
+  // letter stands in while fn measures.
+  function withShortLines(layout, fn) {
+    var lines = list(layout.querySelectorAll('[data-clamp="1"], [data-line]'));
+    var words = lines.map(function (element) { return element.textContent; });
+    lines.forEach(function (element) { element.textContent = 'X'; });
+    try { fn(); } finally { lines.forEach(function (element, index) { element.textContent = words[index]; }); }
+  }
+  // Text is cut here, several lines at a word, rather than by the
+  // framework, whose count of lines goes wrong on screens it scales.
+  function own(layout) {
+    list(layout.querySelectorAll('[data-clamp]')).forEach(function (element) {
+      var landscape = parseInt(element.getAttribute('data-clamp'), 10) || 1;
+      var portrait = parseInt(element.getAttribute('data-clamp-portrait'), 10) || landscape;
+      // Single lines are cut here too: on screens it scales the framework now and then lets one run on.
+      if (landscape < 2 && portrait < 2) {
+        element.setAttribute('data-line', '1');
+        element.setAttribute('data-full', element.getAttribute('data-clamp-original') || element.textContent);
+        element.removeAttribute('data-clamp');
+        element.removeAttribute('data-clamp-original');
+        element.style.removeProperty('white-space');
+        return;
+      }
+      element.setAttribute('data-lines', landscape);
+      element.setAttribute('data-lines-portrait', portrait);
+      // The framework's copy goes too, or a pass of its own already under way would put the whole text back.
+      element.setAttribute('data-full', element.getAttribute('data-clamp-original') || element.textContent);
+      element.removeAttribute('data-clamp');
+      element.removeAttribute('data-clamp-original');
+      element.removeAttribute('data-clamp-portrait');
+      element.style.removeProperty('white-space');
+    });
+  }
+  function allowed(element, portrait) { return parseInt(element.getAttribute(portrait ? 'data-lines-portrait' : 'data-lines'), 10) || 1; }
+  function cut(element, lines) {
+    var full = element.getAttribute('data-full') || '';
+    if (!drawn(element)) { element.textContent = full; return; }
+    element.textContent = 'X';
+    var room = high(element) * lines + 1;
+    // A word with nowhere to break does not wrap: it runs out sideways instead.
+    // One line also keeps a sliver free: type can still widen a fraction of a pixel after this, and a line filled to the brim would wrap.
+    function slack() {
+      if (lines !== 1) return true;
+      var range = document.createRange();
+      range.selectNodeContents(element);
+      return range.getBoundingClientRect().width <= element.getBoundingClientRect().width * 0.985;
+    }
+    function fits() { return high(element) <= room && element.scrollWidth <= element.clientWidth + 1 && slack(); }
+    element.textContent = full;
+    if (fits()) return;
+    // One line is filled to its end, as the framework does; only longer text ends on a whole word.
+    if (lines === 1 && element.hasAttribute('data-line')) { within(Array.from(full)); return; }
+    var words = full.split(' ');
+    function tryWords(count) {
+      element.textContent = words.slice(0, count).join(' ').replace(/[\s.,;:·-]+$/, '') + '...';
+      return fits();
+    }
+    var low = 0, most = words.length - 1;
+    while (low < most) {
+      var middle = Math.ceil((low + most) / 2);
+      if (tryWords(middle)) low = middle; else most = middle - 1;
+    }
+    if (low > 0) { tryWords(low); return; }
+    // Not even one word fits: cut inside it.
+    within(Array.from(words[0]));
+    function within(letters) {
+      function tryLetters(count) {
+        element.textContent = letters.slice(0, count).join('').replace(/[\s.,;:·-]+$/, '') + '...';
+        return fits();
+      }
+      var least = 0, best = letters.length;
+      while (least < best) {
+        var half = Math.ceil((least + best) / 2);
+        if (tryLetters(half)) least = half; else best = half - 1;
+      }
+      tryLetters(least);
+    }
+  }
+  function showRows(state, count) {
+    // An unchanged class is left alone: the framework starts over whenever one is written.
+    function set(element, value) { if (element.className !== value) element.className = value; }
+    var shown = state.order.slice(0, count).map(function (entry) { return entry.row; });
+    state.all.forEach(function (entry) { set(entry.row, shown.indexOf(entry.row) >= 0 ? '' : 'hidden'); });
+    state.groups.forEach(function (group) { set(group, group.querySelector('[data-row]:not(.hidden)') ? '' : 'hidden'); });
+    state.count = count;
+  }
+  function rowsFit(state, count) {
+    showRows(state, count);
+    return !count || lowest(state.order.slice(0, count).map(function (entry) { return entry.row; })) <= state.limit;
+  }
+  // The board keeps the arrangement that shows the most rows without one
+  // running off the bottom: larger type first, then smaller, then two rows to
+  // a line. Rows leave in turn, one from each group; and where the headings of
+  // every group would leave room for only one row each, the last groups give way
+  // so that the first ones can show their latest two or more.
+  var LATEST = 2;
+  function fitBoard(board, layout) {
+    var plan;
+    try { plan = JSON.parse(board.getAttribute('data-fit')); } catch (error) { return; }
+    var groups = list(board.querySelectorAll('[data-group]'));
+    var order = list(board.querySelectorAll('[data-row]')).map(function (row, index) {
+      var group = row.closest('[data-group]');
+      return { row: row, turn: group ? list(group.querySelectorAll('[data-row]')).indexOf(row) : index, group: groups.indexOf(group) };
+    }).sort(function (a, b) { return a.turn - b.turn || a.group - b.group; });
+    if (!order.length || !drawn(board)) return;
+    var state = { order: order, all: order, groups: groups, limit: floor(layout), count: 0, least: 1 };
+    var marked = list(board.querySelectorAll('[data-k]'));
+    if (board.hasAttribute('data-k')) marked.push(board);
+    var now = board.inboxNow || plan.now;
+    function apply(classes) {
+      marked.forEach(function (element) {
+        var roles = tokens(element.getAttribute('data-k'));
+        roles.forEach(function (role) { tokens(now[role]).forEach(function (token) { element.classList.remove(token); }); });
+        roles.forEach(function (role) { tokens(classes[role]).forEach(function (token) { element.classList.add(token); }); });
+      });
+      now = classes;
+    }
+    // The most groups this arrangement can show with their latest rows, and as
+    // many rows of those as fit; failing that, the first group alone.
+    function most() {
+      var found;
+      for (var kept = Math.max(1, groups.length); kept >= 1; kept--) {
+        var some = groups.length ? order.filter(function (entry) { return entry.group < kept; }) : order;
+        state.order = some;
+        // Rows come in turn, so the first of them are every group's latest.
+        var asked = groups.length ? some.filter(function (entry) { return entry.turn < LATEST; }).length : 0;
+        if (kept > 1 && !rowsFit(state, asked)) continue;
+        var low = kept > 1 ? asked : 0, top = some.length;
+        while (low < top) {
+          var middle = Math.ceil((low + top) / 2);
+          if (rowsFit(state, middle)) low = middle; else top = middle - 1;
+        }
+        found = { count: low, groups: low ? kept : 0, order: some };
+        break;
+      }
+      state.order = found.order;
+      return found;
+    }
+    // Rows two to a line cut titles short, so they are for showing more groups, not more of the same ones.
+    function pairs(entry) { return entry.step.c.grid !== 'grid--cols-1'; }
+    function better(entry, than) {
+      if (entry.groups !== than.groups) return entry.groups > than.groups;
+      if (groups.length > 1 && than.count > 0 && pairs(entry) !== pairs(than)) return pairs(than);
+      return entry.count > than.count;
+    }
+    // A big screen chooses among its large sizes only: the largest that shows
+    // enough rows, in whichever of its arrangements shows the most. A size
+    // one step smaller is preferred when it shows every row one to a line,
+    // where titles run their full width.
+    var grand = layout.inboxBig && plan.big && plan.big.length ? plan.big : null;
+    var steps = grand ? grand.concat(plan.steps) : plan.steps;
+    function enough(entry) { return entry.count >= Math.min(order.length, entry.step.enough); }
+    function tried(step) { var found = most(); return { step: step, count: found.count, groups: found.groups, order: found.order }; }
+    withShortLines(layout, function () {
+      var best = null, plain = null, whole = null, held = [];
+      for (var index = 0; index < steps.length; index++) {
+        var step = steps[index];
+        if (!step.enough && best && (grand ? best.count > 0 : best.count === order.length)) break;
+        var settled = held.filter(enough)[0];
+        if (step.enough && settled && step.g > settled.step.g + 1) continue;
+        apply(step.c);
+        state.order = order;
+        showRows(state, 1);
+        if (step.c.grid === 'grid--cols-1' && step.c.word === 'hidden') plain = step;
+        var title = order[0].row.querySelector('[data-k~="title"]');
+        if (title && title.offsetWidth < step.min * parseFloat(getComputedStyle(title).fontSize)) continue;
+        var entry = tried(step);
+        if (!best || better(entry, best)) best = entry;
+        if (!step.enough) continue;
+        if (!whole && step.c.grid === 'grid--cols-1' && entry.count === order.length) whole = entry;
+        var last = held[held.length - 1];
+        if (!last || last.step.g !== step.g) held.push(entry);
+        else if (better(entry, last)) held[held.length - 1] = entry;
+      }
+      var pick = held.filter(enough)[0];
+      if (whole && (!pick || whole.step.g <= pick.step.g + 1)) pick = whole;
+      best = pick || best;
+      if (!best && plain) { apply(plain.c); best = tried(plain); }
+      if (best) { apply(best.step.c); state.order = best.order; showRows(state, Math.max(best.count, state.least)); }
+    });
+    board.inboxNow = now;
+    board.inboxState = state;
+    board.setAttribute('data-fitted', state.count);
+  }
+  // Count figures take the largest size at which every figure fits its column
+  // and the grid fits the view.
+  var FIGURES = ['peta', 'tera', 'giga', 'mega', 'xxxlarge', 'xxlarge', 'xlarge', 'large', 'base', 'small', 'xsmall', 'xxsmall'];
+  function tall(layout) {
+    var bounds = layout.getBoundingClientRect();
+    var scale = bounds.height / layout.offsetHeight || 1;
+    var padding = getComputedStyle(layout);
+    return bounds.height - (parseFloat(padding.paddingTop) + parseFloat(padding.paddingBottom)) * scale + 0.5;
+  }
+  function fitFigures(grid, layout) {
+    if (!drawn(grid)) return;
+    var room = tall(layout);
+    var figures = list(grid.querySelectorAll('[data-figure]'));
+    withShortLines(layout, function () {
+      for (var index = layout.inboxBig ? 0 : 3; index < FIGURES.length; index++) {
+        figures.forEach(function (figure) {
+          list(figure.classList).forEach(function (token) { if (/(^|:)value--(peta|tera|giga|mega|x*large|base|x*small)$/.test(token)) figure.classList.remove(token); });
+          figure.classList.add('value--' + FIGURES[index]);
+        });
+        var wide = figures.some(function (figure) { return figure.getBoundingClientRect().right > figure.parentElement.getBoundingClientRect().right + 0.5; });
+        if (!wide && high(grid) <= room) break;
+      }
+    });
+  }
+  // After the framework's own pass the type has settled, sometimes a fraction
+  // of a pixel taller: drop any row that no longer fits.
+  function settle() {
+    list(document.querySelectorAll('[data-inbox]')).forEach(fitBar);
+    // The framework's pass can also widen the type a little, so lines cut here are cut again.
+    list(document.querySelectorAll('[data-inbox] [data-line]')).forEach(function (element) { cut(element, 1); });
+    list(document.querySelectorAll('[data-inbox] [data-lines]')).forEach(function (element) {
+      if (element.textContent === element.getAttribute('data-full') && drawn(element)) cut(element, allowed(element, Boolean(element.closest('.screen--portrait'))));
+    });
+    // A section's name can take its second line only now, which pushes the figures out. A few tries at most, so this ends.
+    list(document.querySelectorAll('[data-inbox] [data-figures]')).forEach(function (grid) {
+      var layout = grid.closest('[data-inbox]');
+      if (!drawn(grid) || high(grid) <= tall(layout) || (grid.inboxTries || 0) > 3) return;
+      grid.inboxTries = (grid.inboxTries || 0) + 1;
+      fitFigures(grid, layout);
+    });
+    list(document.querySelectorAll('[data-fitted]')).forEach(function (board) {
+      var state = board.inboxState;
+      if (!state || !drawn(board)) return;
+      var count = state.count;
+      while (count > state.least && !rowsFit(state, count)) count--;
+      showRows(state, count);
+      board.setAttribute('data-fitted', count);
+    });
+  }
+  function fitAll() {
+    var resized = false;
+    list(document.querySelectorAll('[data-inbox]')).forEach(function (layout) {
+      try { matchIcons(layout); paint(layout); } catch (error) { layout.setAttribute('data-paint-error', String(error)); }
+      try { resized = scaleUp(layout) || resized; } catch (error) { layout.setAttribute('data-fit-error', String(error)); }
+    });
+    // New sizes can bring in a font that is not loaded yet, and measuring
+    // before it arrives measures the wrong letters.
+    // Fit at once all the same, so a picture taken early is never unfitted.
+    fitViews();
+    if (resized && document.fonts && document.fonts.ready && window.requestAnimationFrame) {
+      // A font starts loading when the page is next laid out, so wait a frame past that.
+      window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(function () { document.fonts.ready.then(fitViews, fitViews); });
+      });
+    }
+  }
+  // A tab is as wide as its words and is never cut; one too long for its line goes back to being a band.
+  function fitTab(row) {
+    var heading = row.firstElementChild, rule = row.lastElementChild;
+    if (!drawn(row)) return;
+    var clamped = heading.hasAttribute('data-clamp') || heading.hasAttribute('data-tab-clamp');
+    heading.removeAttribute('data-clamp');
+    if (clamped) heading.setAttribute('data-tab-clamp', '1');
+    heading.classList.remove('w--full');
+    heading.classList.add('no-shrink');
+    rule.classList.remove('hidden');
+    if (heading.offsetWidth <= row.clientWidth * 0.9 && heading.offsetHeight < parseFloat(getComputedStyle(heading).lineHeight) * 1.9) return;
+    if (clamped) heading.setAttribute('data-clamp', '1');
+    heading.classList.remove('no-shrink');
+    heading.classList.add('w--full');
+    rule.classList.add('hidden');
+  }
+  // The title bar holds the plugin's name and a detail. Where both do not fit,
+  // the account goes first and then the time; a warning stays and the name goes.
+  // Nothing is written unless it changes: the framework starts over when it is.
+  function fitBar(layout) {
+    var bar = layout.nextElementSibling;
+    var detail = bar && bar.querySelector('[data-short]'), name = bar && bar.querySelector('[data-footer-name]');
+    if (!detail || !name) return;
+    var short = detail.getAttribute('data-short');
+    function say(text) { if (detail.textContent !== text) detail.textContent = text; }
+    function hide(element, away) { if (element.classList.contains('hidden') !== away) element.classList.toggle('hidden', away); }
+    function over() {
+      var edge = bar.getBoundingClientRect().right;
+      return [detail, name].some(function (element) { return drawn(element) && (element.scrollWidth > element.clientWidth + 1 || element.getBoundingClientRect().right > edge); });
+    }
+    if (bar.inboxRoom === undefined) bar.inboxDetail = detail.textContent;
+    // A new width starts again; otherwise a later pass only takes more away.
+    if (bar.inboxRoom !== bar.clientWidth) {
+      bar.inboxRoom = bar.clientWidth;
+      say(bar.inboxDetail);
+      hide(detail, false);
+      hide(name, false);
+    }
+    if (!drawn(detail) || !over()) return;
+    if (!short) { hide(name, true); return; }
+    say(short);
+    if (over()) hide(detail, true);
+  }
+  function fitViews() {
+    list(document.querySelectorAll('[data-inbox]')).forEach(function (layout) {
+      try {
+        var portrait = Boolean(layout.closest('.screen--portrait'));
+        own(layout);
+        list(layout.querySelectorAll('[data-lines]')).forEach(function (element) { cut(element, allowed(element, portrait)); });
+        list(layout.querySelectorAll('[data-fit]')).forEach(function (board) { fitBoard(board, layout); });
+        list(layout.querySelectorAll('[data-figures]')).forEach(function (grid) { fitFigures(grid, layout); });
+        list(layout.querySelectorAll('[data-tab]')).forEach(fitTab);
+        list(layout.querySelectorAll('[data-line]')).forEach(function (element) { cut(element, 1); });
+        fitBar(layout);
+      } catch (error) { layout.setAttribute('data-fit-error', String(error)); }
+    });
+    if (window.executeTerminalize) window.executeTerminalize();
+  }
+  function whenReady() {
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll, fitAll);
+    else fitAll();
+  }
+  if (document.readyState === 'complete') whenReady();
+  else window.addEventListener('load', whenReady, { once: true });
+  // On a busy machine a font can arrive after the view was measured, and its letters are wider or taller.
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fitViews);
+  window.addEventListener('resize', fitAll);
+  window.addEventListener('trmnl:terminalize:stats', settle);
+})();
+</script>

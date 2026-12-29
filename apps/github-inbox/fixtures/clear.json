@@ -1,0 +1,31 @@
+{
+  "data": {
+    "viewer": {
+      "login": "marlowe"
+    },
+    "rateLimit": {
+      "remaining": 4987,
+      "resetAt": "2026-12-18T14:30:00.000Z"
+    },
+    "reviews": {
+      "issueCount": 0,
+      "nodes": []
+    },
+    "mine": {
+      "issueCount": 0,
+      "nodes": []
+    },
+    "assigned": {
+      "issueCount": 0,
+      "nodes": []
+    },
+    "issues": {
+      "issueCount": 0,
+      "nodes": []
+    },
+    "incoming": {
+      "issueCount": 0,
+      "nodes": []
+    }
+  }
+}

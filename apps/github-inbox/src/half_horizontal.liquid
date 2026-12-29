@@ -1,0 +1,60 @@
+{%- comment -%}
+  A strip: the same board, one line to a row. Where one column cannot hold
+  every group, the groups sit side by side and the repository gives way.
+{%- endcomment -%}
+{%- assign c = cls.half_horizontal -%}
+<div class="layout layout--col layout--stretch-x {% if message_title != blank or show_list == false %}layout--center-y{% else %}layout--top{% endif %} gap--small{{ appearance_class }}" data-appearance="{{ appearance }}" data-inbox="true">
+  {% if status == 'ok' and all_clear %}
+    <div class="flex flex--row flex--center gap h--full w--full">
+      <img class="image no-shrink w--16 h--16 lg:w--24 lg:h--24" src="{{ clear_uri }}" data-clear="true" alt="">
+      <div class="flex flex--col flex--left">
+        <span class="value value--base lg:value--large">All clear</span>
+        <span class="label lg:label--large">Nothing is waiting for you on GitHub.</span>
+      </div>
+    </div>
+  {% elsif message_title != blank %}
+    <div class="flex flex--col flex--center gap--xsmall h--full">
+      <span class="title title--large lg:title--xlarge text--center">{{ message_title }}</span>
+      <p class="description description--xlarge lg:description--xxlarge text--center" data-clamp="6">{{ message_text }}</p>
+    </div>
+  {% elsif show_list == false %}
+    <div class="grid {{ tiles.half_horizontal.grid }} gap w--full" data-figures="true">
+      {% for entry in counts %}
+        <div class="flex flex--col flex--left" data-count="{{ entry.key }}">
+          <span class="value {{ tiles.half_horizontal.value }} value--tnums" data-figure="true">{{ entry.count_label }}</span>
+          <span class="label lg:label--large w--full" data-clamp="1">{{ entry.label | escape }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="grid gap--small w--full {{ c.board }}" data-k="board" data-board="true" data-fit="{{ fit.half_horizontal | json | escape }}">
+      {% for group in groups %}{% if group.emit > 0 %}
+        <div class="{{ visibility[group.head_half_horizontal] }}" data-group="true"><div class="flex flex--col flex--stretch-x gap--xsmall w--full">
+          {% if group.heading != blank %}<span class="label bg--black text--white rounded--xsmall px--2 py--0.5 w--full {{ c.side }}" data-k="side" data-group-header="true" data-clamp="1">{{ group.heading | upcase | escape }}{% if group.count_label != blank %} · {{ group.count_label }}{% endif %}</span>{% endif %}
+          <div class="grid gap--small w--full {{ c.grid }}" data-k="grid">
+            {% for item in group.items limit: group.emit %}
+              <div class="{{ visibility[item.v[1]] }}" data-row="true"><div class="flex flex--row flex--center-y gap--small w--full {{ c.line }}" data-k="line">
+                <div class="flex flex--row flex--center-y flex--left no-shrink{% if item.level > 0 %} bg--black rounded--xsmall{% endif %}{% if item.level == 1 %} p--0.5{% endif %} {{ c.chip }}" data-k="chip"{% if item.level > 0 %} data-state="{{ item.g }}"{% endif %}>
+                  <div class="flex flex--row flex--center-y flex--left gap--xsmall{% if item.level == 1 %} bg--white rounded--xsmall w--full{% endif %}">
+                    <img class="image no-shrink {% if item.level == 1 %}{{ c.inner }}{% else %}{{ c.glyph }}{% endif %}" data-k="{% if item.level == 1 %}inner{% else %}glyph{% endif %}" src="{{ glyphs[item.g] }}" alt="{{ item.word | escape }}">
+                    <span class="label{% if item.level == 2 %} text--white{% endif %} pr--1 {{ c.side }} {{ c.word }}" data-k="side word">{{ item.word | escape }}</span>
+                  </div>
+                </div>
+                {% if item.where != blank %}<div class="flex no-shrink {{ c.where }}" data-k="where"><span class="label w--full {{ c.side }}" data-k="side" data-clamp="1">{{ item.where | escape }}</span></div>{% endif %}
+                <div class="flex flex--col flex--left w--full">
+                  <span class="w--full {{ c.title }}" data-k="title" data-clamp="1">{{ item.title | escape }}</span>
+                </div>
+                {% if item.age != blank %}<span class="label{% if item.fresh %} label--inverted{% endif %} no-shrink {{ c.side }}" data-k="side">{{ item.age }}</span>{% endif %}
+              </div></div>
+            {% endfor %}
+          </div>
+        </div></div>
+      {% endif %}{% endfor %}
+    </div>
+  {% endif %}
+</div>
+<div class="title_bar{{ appearance_class }}" data-appearance="{{ appearance }}">
+  <img class="image" src="{{ icon_uri }}" alt="">
+  <span class="title" data-footer-name="true">{{ plugin_name }}</span>
+  {% if bar_detail != blank %}<span class="instance" data-short="{{ bar_short }}">{{ bar_detail }}</span>{% endif %}
+</div>

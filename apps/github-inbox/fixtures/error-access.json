@@ -1,0 +1,12 @@
+{
+  "data": null,
+  "errors": [
+    {
+      "type": "FORBIDDEN",
+      "path": [
+        "reviews"
+      ],
+      "message": "Resource not accessible by personal access token"
+    }
+  ]
+}

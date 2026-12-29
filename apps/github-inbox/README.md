@@ -1,0 +1,108 @@
+# GitHub Inbox
+
+A TRMNL recipe that answers one question from across the room: is anything waiting for me on GitHub? It shows your work in sections, in the order you choose, each with its most recently updated items first unless you choose another order, and almost everything about it is a setting.
+
+![Full view](docs/screenshots/full.png)
+
+Installers sign in with GitHub through a read-only GitHub App; a personal access token is an optional alternative. There is no hosted service. TRMNL sends one GraphQL request to GitHub, and a transform turns the answer into sections of rows and counts.
+
+**Status:** working on TRMNL as a private plugin; not published yet. See [docs/github-inbox.md](../../docs/github-inbox.md) for status and decisions. The [privacy policy](PRIVACY.md) says what is read from GitHub and where it goes.
+
+## Settings
+
+| Setting | Choices | Default |
+| --- | --- | --- |
+| GitHub connection | Sign in with GitHub (TRMNL's connect button, above the fields) | Needed unless a token is given |
+| Personal access token | Only for private repositories that belong to someone else and whose owner has not installed the app. A classic token with `repo` reads everything you can see, including repositories another person shares with you, but the scope also allows writing. A read-only fine-grained token (Pull requests, Issues, Metadata, Commit statuses) covers one owner and not repositories you only collaborate on. Used in place of the connection | Empty |
+| Repositories | `owner/repo`, an owner or organisation, `-owner/repo` to leave one out; comma separated | Everything you can see |
+| Projects to watch | Repositories or owners whose open issues and incoming pull requests you follow; does not narrow the other sections | The repositories above, or your own |
+| What comes first | Assigned to you, review requests, or your pull requests: the order of those three sections, which are drawn above the others | Assigned to you |
+| Section order | The order sections are drawn in: `reviews`, `mine`, `assigned`, `mentions`, `issues`, `incoming`, `custom 1` to `custom 4`, or your own titles, comma separated; capitals, spaces and hyphens do not matter. A custom section named here lists its items even when another section also finds them. The rest follow as usual | Follows "What comes first" |
+| Each built-in section: title | Your own name for the section | Its usual name |
+| Each built-in section: where | A repository list for that section alone, in place of Repositories (or of Projects to watch, for open issues and incoming pull requests); `*` means everywhere for the four personal sections | The shared list |
+| Review requests | You and your teams, only you directly, off | You and your teams |
+| Your pull requests | All, only those needing action, off | All |
+| Assigned to you | Issues and pull requests, issues only, pull requests only, off | Both |
+| Mentions | On or off | Off |
+| Open issues | On or off: every open issue in the projects you watch | On |
+| Incoming pull requests | On or off: other people's open pull requests in the projects you watch | On |
+| Custom section (four of them) | A title and any GitHub issue and pull request search | None |
+| Extra filters | Search qualifiers added to every built-in section, such as `-author:app/dependabot` | None |
+| Hide draft pull requests | On or off | Off |
+| Order | Recently updated, newest, oldest, most discussed | Recently updated |
+| Layout | List, counts only | List |
+| Group the list by | Section, repository, no grouping | Section |
+| Details on each row | Any of status, repository, owner, number, author, age, comment count, labels (the last three add a second line); or titles only | Status, repository, age |
+| Items per group | 1 to 40 | Fill the screen, shared between groups |
+| Mark recent activity | Last 24 hours, 4 hours, hour, off (the age is printed in reverse) | Last 24 hours |
+| Appearance | Light, dark | Light |
+
+With drafts hidden, a custom section whose results run past the fetched page shows an approximate figure (`~12`), because only the fetched drafts can be taken off.
+
+A pull request's status is the first of: Draft, Changes requested, Checks failing, Conflicts, Approved, Checks running and, for your own, Awaiting review. "Needing action" keeps your pull requests with changes requested, failing checks, conflicts or an approval.
+
+| | |
+| --- | --- |
+| ![Seven sections on TRMNL X](docs/screenshots/full-busy-x.png) | ![By repository, every detail](docs/screenshots/full-by-repository.png) |
+| ![Counts only](docs/screenshots/full-counts.png) | ![One item, dark](docs/screenshots/full-dark.png) |
+| ![Colour, on TRMNL Frame](docs/screenshots/full-colour.png) | ![Black, white and red](docs/screenshots/full-red.png) |
+| ![One list, no grouping](docs/screenshots/full-list.png) | ![Nothing waiting](docs/screenshots/full-clear.png) |
+
+## Develop
+
+```sh
+pnpm dev:github            # preview at http://127.0.0.1:4567 with every fixture
+pnpm review:github         # responsive cases × 24 screens, contact sheets in dist/review/responsive
+pnpm review:github:check   # every case: layouts, statuses, dark, setup
+pnpm screenshots:github    # regenerate docs/screenshots from docs/screenshots.json
+pnpm build:github          # dist/github-inbox.zip for TRMNL's importer
+```
+
+`pnpm check`, `pnpm test` and `pnpm build` at the root cover this app too. Nothing in local development calls GitHub except the recorder below.
+
+```sh
+GITHUB_TOKEN=$(gh auth token) pnpm --filter @trmnl/github-inbox fetch   # the recipe's real request, saved to .cache/
+pnpm --filter @trmnl/github-inbox fixtures                              # rewrite the synthetic fixtures
+pnpm --filter @trmnl/github-inbox run audit                             # every view on every TRMNL screen shape, both orientations
+pnpm --filter @trmnl/github-inbox measure                               # remeasure rows per screen (CAPACITY)
+```
+
+A recorded response names private repositories and titles, so it stays in the ignored `.cache/`. Committed fixtures are synthetic: an invented user and invented repositories.
+
+## How it works
+
+- **Request** (`src/settings.yml`): one `POST` to `https://api.github.com/graphql`. The Liquid body builds one search per section that is switched on (`review-requested:@me`, `author:@me`, `assignee:@me`, `mentions:@me` and so on), adds the repository scope, `archived:false`, the extra filters and the order, and sends them as aliased `search` fields with the first 20 results each. Custom searches run exactly as written. It is signed with the personal access token when one is given and otherwise with the GitHub connection's `oauth_access_token`. With neither, the polling URL renders empty, so TRMNL has nothing to call. The whole request costs one point of GitHub's 5,000 an hour.
+- **Transform** (`src/transform.js`): turns each result into a row with one state (changes requested, checks failing, conflicts, approved, review wanted, checks running, awaiting review, draft, open, issue), draws an item once, in the first section that lists it, while keeping what every section said about it. Within a section the Order setting decides, most recently updated first by default. Counts abbreviate (1.2K) and take the largest size that fits. Failures become a `status` the views explain, never a thrown error, which would freeze the previous screen.
+- **Fitting** (the script in `src/shared.liquid`): TRMNL draws one recipe on dozens of screens, from 600×400 to 1371×1028 CSS px, in either orientation and in four view sizes, and framework classes cannot ask how tall a view is. So the markup carries more rows than a small screen holds (up to `EMIT_LIMIT`) together with a list of arrangements (`fit` in the transform's output: type size, one or two columns, state spelt out or drawn as a glyph), and the script measures the view it is drawn in. It keeps the arrangement that shows the most groups with their latest two rows each (`LATEST`), then the most rows, without one running off the bottom. Larger type is preferred, then a spelt-out state; rows go two to a line only where that shows more groups, because it cuts titles short, and the half horizontal strip sets groups side by side instead. Rows leave a round at a time, one from each group, so a long section cannot crowd out the others; where even two rows each do not fit, the last groups give way. Count figures take the largest size that fits their column and the view. After the framework's own pass it checks once more and drops a row that no longer fits. It also cuts text itself: the framework's count of lines goes wrong on any screen it scales (a pixel ratio other than 1, which is most of them).
+- **Big screens** (same script): TRMNL Frame is 2560×1440 px at the type sizes of an 800×480 screen, so an unscaled view sits small in a corner. Where the screen is at least 2.2 times an 800×480 one in both directions, measured against its own label size, every size in the view moves up the framework's scale (labels, titles, figures, images, padding and gaps, in `enlarge`), and the board chooses from larger rows (`fit.<view>.big`, from `BIG` in the transform): the largest size that shows `enough` rows wins, in whichever of its arrangements shows the most, unless the next size down shows every row one to a line. If TRMNL later scales the Frame itself, the label grows and this mode switches itself off.
+- **Colour** (`paint` in the same script): TRMNL marks a colour screen with a class such as `screen--color-6a`, and `INKS` gives each kind one accent, for the section headings, and nothing else. Red says broken, a small green tile says approved, and the rest stays black on white with headings as tabs on a line (`fitTab`) so they do not compete.
+
+  | Screens | Headings | Broken | Approved |
+  | --- | --- | --- | --- |
+  | Six and seven inks (TRMNL Frame, reTerminal E1002 and E1004, Inky Impression, Inkplate 6COLOR and 13SPECTRA) | Yellow | Red | Green |
+  | Black, white, red and yellow (TRMNL OG BWRY, Waveshare 7.5, Zectrix Note 4C) | Yellow | Red | Black |
+  | Black, white and yellow | Yellow | Black | Black |
+  | Black, white and red (Waveshare 7.5) | Black | Red | Black |
+  | Full colour (tablets, monitors, Raspberry Pi touch, colour e-readers) | Deep blue | Red | Green |
+
+  In the framework's simulated inks, black on yellow is about 15:1, paper on red 5.6:1, paper on green 3.2:1 and paper on blue 3:1, which is why blue is unused on panels and green never carries a sentence. Backlit screens glare in yellow, so they get blue instead. In the counts-only layout the accent marks every count above zero. Black and white screens are left alone apart from icons, which are flipped when the device is in dark mode. Screens with a TRMNL theme keep the theme's own colours.
+- **Before the script runs** the markup shows what the transform worked out for the two TRMNL models: lines of rows per view (`CAPACITY`, measured by `scripts/measure-rows.js`, less `MARGIN`) shared between groups, as a bitmask per row that `shared.liquid` turns into responsive display classes. This is only a fallback; the script replaces it. The framework's overflow columns are not used: their fixed gaps and repeated headings cost a third of the space.
+- **Views** (`src/*.liquid`): framework classes only, and the same board in all four: a heading per group, then rows of state, repository, title and age. Half vertical puts the repository under each title, the strip drops it when groups sit side by side, and the quadrant leaves it out. Nothing waiting is an "All clear" screen.
+
+If the markup or type size of a row or heading changes, or the fitting script does, run the `audit` script with the command above (plain `pnpm audit` is pnpm's own dependency check): it draws every review case in all four views on every screen shape TRMNL lists (`scripts/devices.json`, from trmnl.com/api/models), in both orientations, and fails if anything is cut off. Then run `measure` and update `CAPACITY` and `HEADING` for the fallback.
+
+The audit takes options, each as its own argument: `devices=frame,og_png`, `cases=inbox,busy`, `shots=yes` (images in `dist/audit`), `palettes=color-6a,color-3bwr`, `ink=yes` (the muted tones a real colour panel prints) and `dark=yes` (the device's own dark mode). After changing colours, look at the images: the audit only finds text that is cut off.
+
+## Fixtures
+
+| Fixture | Covers |
+| --- | --- |
+| `inbox` | A working day: five sections, fourteen items |
+| `busy` | Eight sections, long lists, long names, four-figure counts |
+| `quiet` | One review request |
+| `long-login` | An account name too long for a narrow title bar |
+| `partial` | One section refused by GitHub, the others empty |
+| `clear` | Nothing waiting |
+| `no-sections` | Every section switched off |
+| `no-token` | Before GitHub is connected |
+| `error-auth`, `error-rate`, `error-access` | GitHub's bodies for a rejected sign-in or token, the rate limit and missing access |

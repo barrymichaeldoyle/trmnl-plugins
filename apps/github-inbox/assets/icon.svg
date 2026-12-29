@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">GitHub Inbox — branches arriving in an in-tray</title>
+  <rect width="512" height="512" rx="112" fill="#152c40"/>
+  <g fill="none" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M364 128v8c0 56-108 40-108 104" stroke="#edbd65"/>
+    <path d="M256 112v176" stroke="#79c7b2"/>
+  </g>
+  <circle cx="256" cy="96" r="38" fill="#79c7b2"/>
+  <circle cx="364" cy="112" r="38" fill="#edbd65"/>
+  <path d="M80 296c0-18 14-32 32-32h36c14 0 25 9 30 22l10 26c4 10 13 16 24 16h88c11 0 20-6 24-16l10-26c5-13 16-22 30-22h36c18 0 32 14 32 32v100c0 26-22 48-48 48H128c-26 0-48-22-48-48z" fill="#f9f6eb"/>
+</svg>

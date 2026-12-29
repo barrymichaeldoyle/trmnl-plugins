@@ -1,0 +1,69 @@
+{
+  "data": {
+    "viewer": {
+      "login": "marlowe"
+    },
+    "rateLimit": {
+      "remaining": 4987,
+      "resetAt": "2026-12-18T14:30:00.000Z"
+    },
+    "reviews": {
+      "issueCount": 1,
+      "nodes": [
+        {
+          "__typename": "PullRequest",
+          "number": 482,
+          "title": "Cache tile lookups behind a read-through layer",
+          "updatedAt": "2026-12-18T12:00:00.000Z",
+          "createdAt": "2026-12-17T12:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "priya-n"
+          },
+          "comments": {
+            "totalCount": 3
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "performance"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "mine": {
+      "issueCount": 0,
+      "nodes": []
+    },
+    "assigned": {
+      "issueCount": 0,
+      "nodes": []
+    },
+    "issues": {
+      "issueCount": 0,
+      "nodes": []
+    },
+    "incoming": {
+      "issueCount": 0,
+      "nodes": []
+    }
+  }
+}

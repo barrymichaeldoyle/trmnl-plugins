@@ -1,0 +1,344 @@
+{
+  "data": {
+    "viewer": {
+      "login": "a-contributor-with-quite-a-long-name"
+    },
+    "rateLimit": {
+      "remaining": 4987,
+      "resetAt": "2026-12-18T14:30:00.000Z"
+    },
+    "reviews": {
+      "issueCount": 3,
+      "nodes": [
+        {
+          "__typename": "PullRequest",
+          "number": 482,
+          "title": "Cache tile lookups behind a read-through layer",
+          "updatedAt": "2026-12-18T12:00:00.000Z",
+          "createdAt": "2026-12-17T12:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "priya-n"
+          },
+          "comments": {
+            "totalCount": 3
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "performance"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 1217,
+          "title": "Return 409 when a booking overlaps an existing hold",
+          "updatedAt": "2026-12-18T07:00:00.000Z",
+          "createdAt": "2026-12-16T21:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "tobias-k"
+          },
+          "comments": {
+            "totalCount": 1
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "FAILURE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 479,
+          "title": "Bump the map renderer to 4.2 and drop the WebGL1 fallback",
+          "updatedAt": "2026-12-17T12:00:00.000Z",
+          "createdAt": "2026-12-14T12:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "renovate[bot]"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "mine": {
+      "issueCount": 0,
+      "nodes": []
+    },
+    "assigned": {
+      "issueCount": 3,
+      "nodes": [
+        {
+          "__typename": "Issue",
+          "number": 1198,
+          "title": "Bookings made at midnight UTC land on the wrong day",
+          "updatedAt": "2026-12-18T11:00:00.000Z",
+          "createdAt": "2026-12-16T20:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "northwind/harbor-api"
+          },
+          "author": {
+            "login": "ines-r"
+          },
+          "comments": {
+            "totalCount": 9
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              },
+              {
+                "name": "priority"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 51,
+          "title": "Search ignores words with apostrophes",
+          "updatedAt": "2026-12-17T18:00:00.000Z",
+          "createdAt": "2026-12-14T00:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "devon-w"
+          },
+          "comments": {
+            "totalCount": 2
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 468,
+          "title": "Document the tile cache settings",
+          "updatedAt": "2026-12-15T11:00:00.000Z",
+          "createdAt": "2026-12-08T09:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": "REVIEW_REQUIRED",
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "northwind/atlas"
+          },
+          "author": {
+            "login": "marlowe"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "docs"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "issues": {
+      "issueCount": 2,
+      "nodes": [
+        {
+          "__typename": "Issue",
+          "number": 62,
+          "title": "Export loses the tags on archived notes",
+          "updatedAt": "2026-12-18T08:00:00.000Z",
+          "createdAt": "2026-12-16T08:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "priya-n"
+          },
+          "comments": {
+            "totalCount": 1
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "bug"
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "Issue",
+          "number": 44,
+          "title": "Write the import guide",
+          "updatedAt": "2026-12-14T20:00:00.000Z",
+          "createdAt": "2026-12-02T08:00:00.000Z",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "marlowe"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "docs"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "incoming": {
+      "issueCount": 2,
+      "nodes": [
+        {
+          "__typename": "PullRequest",
+          "number": 61,
+          "title": "Sort the tag list alphabetically",
+          "updatedAt": "2026-12-18T10:00:00.000Z",
+          "createdAt": "2026-12-17T06:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "devon-w"
+          },
+          "comments": {
+            "totalCount": 1
+          },
+          "labels": {
+            "nodes": []
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "__typename": "PullRequest",
+          "number": 60,
+          "title": "Bump the Markdown parser to 3.1",
+          "updatedAt": "2026-12-17T07:00:00.000Z",
+          "createdAt": "2026-12-13T21:00:00.000Z",
+          "isDraft": false,
+          "reviewDecision": null,
+          "mergeable": "MERGEABLE",
+          "repository": {
+            "nameWithOwner": "marlowe/fieldnotes"
+          },
+          "author": {
+            "login": "dependabot[bot]"
+          },
+          "comments": {
+            "totalCount": 0
+          },
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              }
+            ]
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "statusCheckRollup": {
+                    "state": "SUCCESS"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
