@@ -1,3 +1,4 @@
+import { taskText } from '../lib/tasks.js';
 import { blocks, clip } from '../lib/markdown.js';
 import { basename } from '../lib/vault-index.js';
 
@@ -22,7 +23,8 @@ export default {
     let room = ctx.options.maxChars;
     for (const part of parts) {
       if (room <= 0) break;
-      const line = { kind: part.kind === 'h' ? 'heading' : part.kind, text: clip(part.text, Math.max(20, Math.min(room, 240))) };
+      const text = part.kind === 'task' ? taskText(part.text, ctx.taskFilter) : part.text;
+      const line = { kind: part.kind === 'h' ? 'heading' : part.kind, text: clip(text, Math.max(20, Math.min(room, 240))) };
       if (part.kind === 'pair') line.label = clip(part.label, 40);
       if (part.kind === 'task') line.done = part.done;
       if (part.depth) line.sub = true;

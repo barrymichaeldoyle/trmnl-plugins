@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { inlineText, wordCount, blocks, clip, splitFrontmatter } from '../obsidian-plugin/src/lib/markdown.js';
-import { parseTasks, dueDate } from '../obsidian-plugin/src/lib/tasks.js';
+import { parseTasks, dueDate, taskText } from '../obsidian-plugin/src/lib/tasks.js';
 
 test('inline Markdown becomes plain text with links read as their visible text', () => {
   assert.equal(inlineText('Pick up seed potatoes for [[Garden Rebuild|the garden]]'), 'Pick up seed potatoes for the garden');
@@ -52,4 +52,10 @@ test('clipping cuts at a word boundary and marks the cut', () => {
   assert.equal(clip('short', 10), 'short');
   assert.equal(clip('The quick brown fox jumps over', 20), 'The quick brown fox…');
   assert.ok(clip('x'.repeat(50), 10).length <= 10);
+});
+
+test('task filters are literal whole words or phrases and never leave a blank label', () => {
+  assert.equal(taskText('#task', '#task'), '#task');
+  assert.equal(taskText('Visit example.com/#task #task #task', '#task'), 'Visit example.com/#task');
+  assert.equal(taskText('Read [to do] today [to do]', '[to do]'), 'Read today');
 });

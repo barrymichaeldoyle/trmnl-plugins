@@ -45,3 +45,11 @@ export function parseTasks(content) {
   }
   return tasks;
 }
+
+// Only remove whole tokens from the display copy, before clipping. Keep a
+// label for checkboxes whose only text is the filter.
+export function taskText(text, filter) {
+  if (!filter) return text;
+  const literal = filter.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(new RegExp('(^| )' + literal + '(?= |$)', 'g'), '').trim() || text;
+}

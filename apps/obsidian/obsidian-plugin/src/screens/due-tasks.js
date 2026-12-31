@@ -1,3 +1,4 @@
+import { taskText } from '../lib/tasks.js';
 import { clip } from '../lib/markdown.js';
 import { daysBetween, dayLabel, plural } from '../lib/dates.js';
 import { basename, folderOf } from '../lib/vault-index.js';
@@ -24,7 +25,7 @@ export default {
     const bucket = days => days < 0 ? 'overdue' : days === 0 ? 'today' : 'upcoming';
     const count = name => due.filter(task => bucket(task.days) === name).length;
     const tasks = due.slice(0, maxItems).map(task => ({
-      text: clip(task.text, 100),
+      text: clip(taskText(task.text, ctx.taskFilter), 100),
       file: clip(task.file, 40),
       bucket: bucket(task.days),
       days: task.days,

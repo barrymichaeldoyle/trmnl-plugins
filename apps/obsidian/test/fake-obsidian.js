@@ -26,5 +26,5 @@ export class Plugin {
   addStatusBarItem() { return this.statusBarEl = new Element(); }
   registerDomEvent() {} addSettingTab() {} addCommand() {} registerEvent() {} registerInterval(id) { return id; }
 }
-export class PluginSettingTab {} export class Modal {} export class SuggestModal {} export class AbstractInputSuggest {}
+export class PluginSettingTab {} export class Modal { open() {} } export class SuggestModal {} export class AbstractInputSuggest {}
 export class Setting {} export class SecretComponent {}
